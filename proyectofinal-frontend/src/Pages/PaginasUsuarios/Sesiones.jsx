@@ -6,6 +6,7 @@ import sesionesService from "../../services/sesionesService";
 import "../../global.css";
 import PageCard from "../../components/Shared/PageCard";
 import Pagination from "../../components/Shared/Pagination";
+import ConfirmDialog from "../../components/Shared/ConfirmDialog";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -17,6 +18,16 @@ const Sesiones = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [closingSession, setClosingSession] = useState(null);
   const cardRef = useRef(null);
+  
+  // Estado para ConfirmDialog
+  const [confirmDialog, setConfirmDialog] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "danger",
+    confirmText: "Confirmar",
+    onConfirm: () => {}
+  });
 
   useEffect(() => {
     fetchSessions();
@@ -105,17 +116,26 @@ const Sesiones = () => {
 
   // Cerrar todas las sesiones activas
   const handleCloseAllSessions = async () => {
-    if (!window.confirm("¿Cerrar todas las sesiones activas? Esto cerrará tu sesión actual también.")) return;
-    setLoading(true);
-    try {
-      await sesionesService.closeAllSessions();
-      await fetchSessions();
-    } catch (err) {
-      console.error("Error cerrando todas las sesiones:", err);
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
+    setConfirmDialog({
+      isOpen: true,
+      title: "Cerrar Todas las Sesiones",
+      message: "¿Estás seguro de cerrar todas las sesiones activas? Esto cerrará tu sesión actual también y tendrás que volver a iniciar sesión.",
+      type: "warning",
+      confirmText: "Cerrar Todas",
+      onConfirm: async () => {
+        setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+        setLoading(true);
+        try {
+          await sesionesService.closeAllSessions();
+          await fetchSessions();
+        } catch (err) {
+          console.error("Error cerrando todas las sesiones:", err);
+          setError(err.message);
+        } finally {
+          setLoading(false);
+        }
+      }
+    });
   };
 
   // Paginación
@@ -203,7 +223,7 @@ const Sesiones = () => {
 
       {error && (
         <PageCard size="xl">
-          <div style={{ padding: "1rem", background: "#ffebee", borderRadius: 8, color: "#d32f2f" }}>
+          <div style={{ padding: "1rem", background: "rgba(255, 107, 107, 0.1)", borderRadius: 8, color: "#ff6b6b" }}>
             {error}
           </div>
         </PageCard>
@@ -340,6 +360,17 @@ const Sesiones = () => {
           </>
         )}
       </PageCard>
+
+      {/* Diálogo de confirmación */}
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDialog.onConfirm}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        type={confirmDialog.type}
+        confirmText={confirmDialog.confirmText}
+      />
     </div>
   );
 };

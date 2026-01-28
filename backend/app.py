@@ -22,7 +22,7 @@ from database.connection import DatabaseConnection
 from services.audio_service import AudioService
 
 # ============================================
-# SECURITY MIDDLEWARE
+# MIDDLEWARE DE SEGURIDAD
 # ============================================
 from utils.security_middleware import (
     limiter,
@@ -34,7 +34,7 @@ from utils.security_middleware import (
 )
 
 # ===============================
-# ENV
+# VARIABLES DE ENTORNO
 # ===============================
 try:
     from dotenv import load_dotenv
@@ -47,7 +47,7 @@ except Exception:
     pass
 
 # ===============================
-# SQL EXTENSIONS (OPCIONAL)
+# EXTENSIONES SQL (OPCIONAL)
 # ===============================
 try:
     from extensions import db, jwt as sql_jwt
@@ -88,13 +88,13 @@ def create_app():
     app = Flask(__name__)
     
     # ===============================
-    # DESACTIVAR REDIRECT POR TRAILING SLASH
-    # Evita redirects 308 que causan problemas con HTTPS
+    # DESACTIVAR REDIRECCIÓN POR BARRA FINAL
+    # Evita redirecciones 308 que causan problemas con HTTPS
     # ===============================
     app.url_map.strict_slashes = False
 
     # ===============================
-    # CONFIG
+    # CONFIGURACIÓN
     # ===============================
     app.config.from_object(Config)
     app.config["UPLOAD_FOLDER"] = "uploads"
@@ -212,14 +212,14 @@ def create_app():
     # ===============================
     # POOL DE CONEXIONES MYSQL (manejar fallos en entorno local)
     # ===============================
-    print("[DB] Inicializando Pool de MySQL...")
+    print("[BD] Inicializando Pool de MySQL...")
     try:
         DatabaseConnection.initialize_pool()
         DatabaseConnection.test_connection()
         app.config['DB_CONNECTED'] = True
     except Exception as e:
-        # No detener la aplicación sólo por falta de DB en desarrollo local
-        print(f"[DB] ADVERTENCIA: no se pudo inicializar el pool de MySQL: {e}")
+        # No detener la aplicación solo por falta de BD en desarrollo local
+        print(f"[BD] ADVERTENCIA: no se pudo inicializar el pool de MySQL: {e}")
         app.config['DB_CONNECTED'] = False
 
     # ===============================
@@ -239,8 +239,19 @@ def create_app():
     })
 
     # ===============================
-    # REGISTER BLUEPRINTS
+    # REGISTRAR BLUEPRINTS
     # ===============================
+    
+    # IMPORTANTE: Registrar rutas de uploads ANTES de los blueprints
+    # para evitar conflictos con prefijos /api
+    @app.route("/api/uploads/<path:filename>")
+    @app.route("/uploads/<path:filename>")
+    def serve_upload(filename):
+        return send_from_directory(
+            os.path.join(app.root_path, "uploads"),
+            filename
+        )
+    
     app.register_blueprint(contact_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(usuarios_bp)
@@ -257,63 +268,53 @@ def create_app():
     app.register_blueprint(notificaciones_bp)
 
 
-    print("[ROUTES] OK - Blueprint de notificaciones registrado en /api/notificaciones")
+    print("[RUTAS] OK - Blueprint de notificaciones registrado en /api/notificaciones")
     
     # Blueprint de reportes de admin
     try:
         from routes.admin_reportes_routes import bp as admin_reportes_bp
         app.register_blueprint(admin_reportes_bp)
-        print("[ROUTES] OK - Blueprint de reportes admin registrado en /api/admin/reportes")
+        print("[RUTAS] OK - Blueprint de reportes admin registrado en /api/admin/reportes")
     except ImportError as e:
-        print(f"[ROUTES] ADVERTENCIA - No se pudo importar admin_reportes_routes: {e}")
+        print(f"[RUTAS] ADVERTENCIA - No se pudo importar admin_reportes_routes: {e}")
     
     # Nuevos blueprints para admin
     try:
         from routes.auditoria_routes import bp as auditoria_bp
         app.register_blueprint(auditoria_bp)
-        print("[ROUTES] OK - Blueprint de auditoría registrado en /api/auditoria")
+        print("[RUTAS] OK - Blueprint de auditoría registrado en /api/auditoria")
     except ImportError as e:
-        print(f"[ROUTES] ADVERTENCIA - No se pudo importar auditoria_routes: {e}")
+        print(f"[RUTAS] ADVERTENCIA - No se pudo importar auditoria_routes: {e}")
     
     try:
         from routes.sesiones_juego_routes import bp as sesiones_juego_bp
         app.register_blueprint(sesiones_juego_bp)
-        print("[ROUTES] OK - Blueprint de sesiones de juego registrado en /api/sesiones-juego")
+        print("[RUTAS] OK - Blueprint de sesiones de juego registrado en /api/sesiones-juego")
     except ImportError as e:
-        print(f"[ROUTES] ADVERTENCIA - No se pudo importar sesiones_juego_routes: {e}")
+        print(f"[RUTAS] ADVERTENCIA - No se pudo importar sesiones_juego_routes: {e}")
     
     # Grupos - Nuevo
     try:
         from routes.grupos_routes import bp as grupos_bp
         app.register_blueprint(grupos_bp)
-        print("[ROUTES] grupos_bp OK")
+        print("[RUTAS] grupos_bp OK")
     except Exception as e:
-        print(f"[ROUTES] grupos_bp NO cargado: {e}")
+        print(f"[RUTAS] grupos_bp NO cargado: {e}")
 
     # Sesiones Grupales - Actividades con análisis de voz grupal
     try:
         from routes.sesion_grupal_routes import bp as sesion_grupal_bp
         app.register_blueprint(sesion_grupal_bp)
-        print("[ROUTES] sesion_grupal_bp OK - /api/sesiones-grupales")
+        print("[RUTAS] sesion_grupal_bp OK - /api/sesiones-grupales")
     except Exception as e:
-        print(f"[ROUTES] sesion_grupal_bp NO cargado: {e}")
+        print(f"[RUTAS] sesion_grupal_bp NO cargado: {e}")
 
     if HAS_JUEGOS and juegos_bp:
         app.register_blueprint(juegos_bp)
-        print("[ROUTES] juegos_bp OK")
+        print("[RUTAS] juegos_bp OK")
 
     # ===============================
-    # UPLOADS
-    # ===============================
-    @app.route("/uploads/<path:filename>")
-    def serve_upload(filename):
-        return send_from_directory(
-            os.path.join(app.root_path, "uploads"),
-            filename
-        )
-
-    # ===============================
-    # HEALTH
+    # VERIFICACIÓN DE SALUD
     # ===============================
     @app.route('/api/contacto', methods=['POST'])
     def contacto_directo():
@@ -327,20 +328,20 @@ def create_app():
 
         print("[CONTACTO DIRECTO] Datos recibidos:")
         print("Nombre:", nombre)
-        print("Email:", email)
+        print("Correo:", email)
         print("Mensaje:", mensaje)
 
         return jsonify({"ok": True, "message": "Mensaje recibido"}), 200
 
     # ===============================
-    # HOME
+    # PÁGINA PRINCIPAL
     # ===============================
     @app.route('/api/health', methods=['GET'])
     def health_check():
         db_status = DatabaseConnection.test_connection()
         return {
             'status': 'ok' if db_status else 'error',
-            'database': 'connected' if db_status else 'disconnected',
+            'database': 'conectada' if db_status else 'desconectada',
             'message': 'SerenVoice API funcionando correctamente'
         }, 200 if db_status else 500
 
@@ -369,7 +370,7 @@ def create_app():
     # MOSTRAR TODAS LAS RUTAS REGISTRADAS
     # ===============================
     print("\n" + "="*60)
-    print("RUTAS REGISTRADAS EN LA APLICACION:")
+    print("RUTAS REGISTRADAS EN LA APLICACIÓN:")
     print("="*60)
     for rule in app.url_map.iter_rules():
         if rule.endpoint != 'static':
@@ -381,7 +382,7 @@ def create_app():
 
 
 # ===============================
-# RUN
+# EJECUTAR
 # ===============================
 if __name__ == "__main__":
     app = create_app()
@@ -392,14 +393,14 @@ if __name__ == "__main__":
     print("🔒 CONFIGURACIÓN DE SEGURIDAD:")
     print("="*60)
     print(f"  Entorno: {Config.FLASK_ENV}")
-    print(f"  Rate Limiting: {'✅ Habilitado' if Config.RATELIMIT_ENABLED else '❌ Deshabilitado'}")
-    print(f"  CORS Origins: {Config.ALLOWED_ORIGINS[:2]}...")
+    print(f"  Limitación de Tasa: {'✅ Habilitado' if Config.RATELIMIT_ENABLED else '❌ Deshabilitado'}")
+    print(f"  Orígenes CORS: {Config.ALLOWED_ORIGINS[:2]}...")
     print(f"  JWT Expira en: {Config.JWT_ACCESS_TOKEN_EXPIRES}")
-    print(f"  Security Headers: ✅ Habilitados")
+    print(f"  Cabeceras de Seguridad: ✅ Habilitadas")
     print("="*60 + "\n")
 
-    print(f"[SERVER] http://0.0.0.0:{port}")
-    print(f"[DOCS]   http://localhost:{port}/api/docs")
+    print(f"[SERVIDOR] http://0.0.0.0:{port}")
+    print(f"[DOCUMENTACIÓN]   http://localhost:{port}/api/docs")
 
     app.run(
         host="0.0.0.0",

@@ -156,7 +156,7 @@ const Sobre = () => {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
             gap: "1.5rem",
             width: "100%",
           }}
@@ -229,7 +229,7 @@ const Sobre = () => {
           <div className="card" style={{ textAlign: "center", padding: "1.5rem" }}>
             <FaBell
               size={36}
-              style={{ color: "#f44336", marginBottom: "0.75rem" }}
+              style={{ color: "#ff6b6b", marginBottom: "0.75rem" }}
             />
             <h4 style={{ marginBottom: "0.5rem", color: "var(--color-text-main)" }}>
               Alertas Inteligentes
@@ -260,56 +260,6 @@ const Sobre = () => {
             reemplazo</strong> de la atención profesional. Si necesitas ayuda, 
             siempre recomendamos consultar con un especialista.
           </p>
-        </div>
-
-        <div className="card wide-card">
-          <h3 style={{ color: "var(--color-primary)", marginBottom: "1.5rem" }}>
-            Lo que ofrecemos
-          </h3>
-          <div className="features-grid">
-            <div style={{ textAlign: "center", padding: "1rem" }}>
-              <h2 style={{ color: "#2196f3", fontSize: "2.5rem" }}>
-                6
-              </h2>
-              <p style={{ color: "var(--color-text-secondary)" }}>
-                Emociones Detectadas
-              </p>
-            </div>
-            <div style={{ textAlign: "center", padding: "1rem" }}>
-              <h2 style={{ color: "#ff9800", fontSize: "2.5rem" }}>
-                5
-              </h2>
-              <p style={{ color: "var(--color-text-secondary)" }}>
-                Juegos Terapéuticos
-              </p>
-            </div>
-            <div style={{ textAlign: "center", padding: "1rem" }}>
-              <FaInfinity size={40} style={{ color: "#4caf50" }} />
-              <p style={{ color: "var(--color-text-secondary)", marginTop: "0.5rem" }}>
-                Grupos de Apoyo
-              </p>
-            </div>
-            <div style={{ textAlign: "center", padding: "1rem" }}>
-              <h2 style={{ color: "#9c27b0", fontSize: "2.5rem" }}>
-                4
-              </h2>
-              <p style={{ color: "var(--color-text-secondary)" }}>
-                Recomendaciones por Análisis
-              </p>
-            </div>
-            <div style={{ textAlign: "center", padding: "1rem" }}>
-              <FaChartLine size={40} style={{ color: "#00bcd4" }} />
-              <p style={{ color: "var(--color-text-secondary)", marginTop: "0.5rem" }}>
-                Reportes de Progreso
-              </p>
-            </div>
-            <div style={{ textAlign: "center", padding: "1rem" }}>
-              <FaBell size={40} style={{ color: "#f44336" }} />
-              <p style={{ color: "var(--color-text-secondary)", marginTop: "0.5rem" }}>
-                Alertas Personalizadas
-              </p>
-            </div>
-          </div>
         </div>
 
         <div className="card wide-card" style={{ textAlign: "center" }}>

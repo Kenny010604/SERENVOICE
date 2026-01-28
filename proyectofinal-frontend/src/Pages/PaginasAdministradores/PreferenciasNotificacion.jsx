@@ -20,12 +20,23 @@ import {
 } from "react-icons/fa";
 import "../../global.css";
 import "../../styles/StylesAdmin/AdminPages.css";
+import ConfirmDialog from "../../components/Shared/ConfirmDialog";
 
 const PreferenciasNotificacion = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
   const [msgType, setMsgType] = useState("success");
+  
+  // Estado para ConfirmDialog
+  const [confirmDialog, setConfirmDialog] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "danger",
+    confirmText: "Eliminar",
+    onConfirm: () => {}
+  });
   
   // Plantillas de notificación
   const [plantillas, setPlantillas] = useState([]);
@@ -179,16 +190,24 @@ const PreferenciasNotificacion = () => {
   };
 
   const deletePlantilla = async (plantilla) => {
-    if (!window.confirm(`¿Eliminar plantilla "${plantilla.nombre}"?`)) return;
-    
-    try {
-      await apiClient.delete(`${api.endpoints.notificaciones.plantillas}/${plantilla.id}`);
-      setPlantillas(prev => prev.filter(p => p.id !== plantilla.id));
-      showMessage("Plantilla eliminada");
-    } catch (error) {
-      console.error("Error al eliminar:", error);
-      showMessage("Error al eliminar plantilla", "error");
-    }
+    setConfirmDialog({
+      isOpen: true,
+      title: "Eliminar Plantilla",
+      message: `¿Estás seguro de eliminar la plantilla "${plantilla.nombre}"? Esta acción no se puede deshacer.`,
+      type: "danger",
+      confirmText: "Eliminar",
+      onConfirm: async () => {
+        try {
+          await apiClient.delete(`${api.endpoints.notificaciones.plantillas}/${plantilla.id}`);
+          setPlantillas(prev => prev.filter(p => p.id !== plantilla.id));
+          showMessage("Plantilla eliminada");
+        } catch (error) {
+          console.error("Error al eliminar:", error);
+          showMessage("Error al eliminar plantilla", "error");
+        }
+        setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+      }
+    });
   };
 
   const getTipoInfo = (tipo) => {
@@ -545,6 +564,17 @@ const PreferenciasNotificacion = () => {
             </div>
           </div>
         )}
+
+        {/* Diálogo de confirmación */}
+        <ConfirmDialog
+          isOpen={confirmDialog.isOpen}
+          onClose={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+          onConfirm={confirmDialog.onConfirm}
+          title={confirmDialog.title}
+          message={confirmDialog.message}
+          type={confirmDialog.type}
+          confirmText={confirmDialog.confirmText}
+        />
       </div>
     </div>
   );

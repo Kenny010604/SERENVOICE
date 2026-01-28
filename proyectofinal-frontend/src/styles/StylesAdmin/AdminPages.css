@@ -369,12 +369,12 @@
 }
 
 .admin-btn-danger {
-  background: #f44336;
+  background: #ff6b6b;
   color: white;
 }
 
 .admin-btn-danger:hover {
-  background: #e53935;
+  background: #ff5252;
 }
 
 .admin-btn-warning {
@@ -574,8 +574,8 @@
 }
 
 .admin-badge-danger {
-  background: rgba(244, 67, 54, 0.15);
-  color: #f44336;
+  background: rgba(255, 107, 107, 0.15);
+  color: #ff6b6b;
 }
 
 .admin-badge-warning {
@@ -668,9 +668,9 @@
 }
 
 .admin-message-error {
-  background: rgba(244, 67, 54, 0.15);
-  color: #f44336;
-  border-left: 4px solid #f44336;
+  background: rgba(255, 107, 107, 0.15);
+  color: #ff6b6b;
+  border-left: 4px solid #ff6b6b;
 }
 
 .admin-message-warning {
@@ -1025,7 +1025,7 @@
 }
 
 .admin-text-danger {
-  color: #f44336;
+  color: #ff6b6b;
 }
 
 .admin-text-warning {

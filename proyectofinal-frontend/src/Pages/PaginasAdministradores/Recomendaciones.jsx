@@ -101,7 +101,7 @@ const Recomendaciones = () => {
 
   const getPriorityColor = (prioridad) => {
     switch (prioridad) {
-      case 'alta': return '#f44336';
+      case 'alta': return '#ff6b6b';
       case 'media': return '#ff9800';
       case 'baja': return '#4caf50';
       default: return '#9e9e9e';

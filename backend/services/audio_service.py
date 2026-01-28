@@ -100,18 +100,18 @@ class AudioService:
     # ============================================================
     def _analyze_with_model(self, features):
         try:
-            print(f"[DEBUG] Analizando con modelo IA...")
-            print(f"[DEBUG] Features shape: {len(features)}")
-            print(f"[DEBUG] Primeros 5 features: {features[:5]}")
+            print(f"[DEPURACIÓN] Analizando con modelo IA...")
+            print(f"[DEPURACIÓN] Tamaño de features: {len(features)}")
+            print(f"[DEPURACIÓN] Primeros 5 features: {features[:5]}")
             
-            # Convertir features a array 2D
+            # Convertir features a arreglo 2D
             features_array = np.array(features).reshape(1, -1)
             features_scaled = self.scaler.transform(features_array)
             
             # Obtener predicciones
             predictions = self.model.predict_proba(features_scaled)[0]
             
-            print(f"[DEBUG] Predicciones raw: {predictions}")
+            print(f"[DEPURACIÓN] Predicciones sin procesar: {predictions}")
             
             # Mapear a nombres de emociones en español
             emotion_map = {
@@ -144,7 +144,7 @@ class AudioService:
             emotions.sort(key=lambda x: x['value'], reverse=True)
             confidence = float(np.max(predictions))
             
-            print(f"[DEBUG] Predicción exitosa - Emoción dominante: {emotions[0]['name']} ({confidence*100:.1f}%)")
+            print(f"[DEPURACIÓN] Predicción exitosa - Emoción dominante: {emotions[0]['name']} ({confidence*100:.1f}%)")
             
             return emotions, confidence
         
@@ -207,7 +207,7 @@ class AudioService:
         }
 
     # ============================================================
-    # NUEVA FUNCIÓN PARA GUARDAR MUESTRA DESDE ROUTES
+    # FUNCIÓN PARA GUARDAR MUESTRA DESDE RUTAS
     # ============================================================
     def save_training_sample(self, audio_db_id, features, emotions, duration):
         """Recibe la muestra desde audio_routes y la guarda en JSON"""
@@ -238,7 +238,7 @@ class AudioService:
                 json.dump(data, f, indent=2)
 
             if len(data) % 100 == 0:
-                print(f"Auto-reentrenamiento ({len(data)} muestras)")
+                print(f"Reentrenamiento automático ({len(data)} muestras)")
                 self.retrain_model()
 
         except Exception as e:
@@ -256,7 +256,7 @@ class AudioService:
                 data = json.load(f)
 
             if len(data) < 50:
-                return {'success': False, 'error': f'Insuficientes datos: {len(data)}/50'}
+                return {'success': False, 'error': f'Datos insuficientes: {len(data)}/50'}
 
             X = np.array([s['features'] for s in data])
             y = np.array([max(range(len(s['emotions'])), key=lambda i: s['emotions'][i]['value']) 

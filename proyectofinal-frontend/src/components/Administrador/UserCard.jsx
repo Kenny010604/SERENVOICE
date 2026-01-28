@@ -122,7 +122,7 @@ export default function UserCard({ user, isDark, currentUserId, onViewStats, onE
       </div>
 
       <div style={{ marginBottom: '1rem' }}>
-        <span style={{ padding: '0.35rem 0.75rem', borderRadius: '4px', fontSize: '0.85rem', backgroundColor: user.activo ? '#4caf5020' : '#f4433620', color: user.activo ? '#4caf50' : '#f44336', fontWeight: '500' }}>{user.activo ? '✓ Activo' : '✗ Inactivo'}</span>
+        <span style={{ padding: '0.35rem 0.75rem', borderRadius: '4px', fontSize: '0.85rem', backgroundColor: user.activo ? '#4caf5020' : '#ff6b6b20', color: user.activo ? '#4caf50' : '#ff6b6b', fontWeight: '500' }}>{user.activo ? '✓ Activo' : '✗ Inactivo'}</span>
       </div>
 
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', paddingTop: '1rem', borderTop: '1px solid rgba(0,0,0,0.08)' }}>
@@ -137,7 +137,7 @@ export default function UserCard({ user, isDark, currentUserId, onViewStats, onE
           style={{
             fontSize: '0.85rem',
             padding: '0.5rem 0.75rem',
-            backgroundColor: user.activo ? '#f44336' : '#4caf50',
+            backgroundColor: user.activo ? '#ff6b6b' : '#4caf50',
             color: '#fff',
             flex: 1,
             display: 'flex',

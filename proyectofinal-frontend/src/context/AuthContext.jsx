@@ -97,17 +97,17 @@ export const AuthProvider = ({ children }) => {
   const performLogout = useCallback(async (reason = 'manual') => {
     secureLogger.info('Logout iniciado', { reason });
     
-    // Attempt remote logout (will also clear session on server)
+    // Intentar logout remoto (también limpiará la sesión en el servidor)
     try {
       await authService.logout();
     } catch (e) {
-      secureLogger.warn("AuthProvider.logout: authService.logout failed");
+      secureLogger.warn("AuthProvider.logout: falló authService.logout");
     }
 
-    // Clear secure storage (limpia localStorage y sessionStorage)
+    // Limpiar almacenamiento seguro (limpia localStorage y sessionStorage)
     secureStorage.clearTokens();
 
-    // Clear local state
+    // Limpiar estado local
     setToken(null);
     setRoles([]);
     setUser(null);

@@ -163,8 +163,8 @@ export default function BuscarGrupos() {
         )}
         {errorMessage && (
           <div style={{
-            background:'rgba(244, 67, 54, 0.1)',
-            color:'#f44336',
+            background:'rgba(255, 107, 107, 0.1)',
+            color:'#ff6b6b',
             padding:'1rem',
             borderRadius:'8px',
             marginBottom:'1rem',

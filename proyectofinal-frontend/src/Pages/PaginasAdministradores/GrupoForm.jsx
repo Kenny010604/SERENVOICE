@@ -1,6 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import groupsService from '../../services/groupsService';
+import authService from '../../services/authService';
+import GroupMembersPanel from '../../components/Grupos/GroupMembersPanel';
+import GroupActivitiesPanel from '../../components/Grupos/GroupActivitiesPanel';
 import { 
   FaUserFriends, 
   FaSave, 
@@ -14,9 +17,12 @@ import {
   FaLock,
   FaGlobe,
   FaSpinner,
-  FaCheckCircle
+  FaCheckCircle,
+  FaPlusCircle,
+  FaUser
 } from 'react-icons/fa';
-import "../../styles/StylesAdmin/AdminPages.css";
+import PageCard from '../../components/Shared/PageCard';
+import '../../global.css';
 
 export default function GrupoForm(){
   const { id } = useParams();
@@ -32,11 +38,19 @@ export default function GrupoForm(){
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
   const [activeTab, setActiveTab] = useState('info');
-  const [miembros, setMiembros] = useState([]);
-  const [actividades, setActividades] = useState([]);
+  const [currentId, setCurrentId] = useState(id && id !== 'nuevo' ? id : null);
+  const [queuedMembers, setQueuedMembers] = useState([]);
+  const [queuedActivities, setQueuedActivities] = useState([]);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const userData = authService.getUser();
   const isEditing = id && id !== 'nuevo';
+
+  // Memoized handlers for queue operations
+  const handleQueueAddActivity = useCallback((a) => setQueuedActivities(q => [...q, a]), []);
+  const handleQueueUpdateActivities = useCallback((newQ) => setQueuedActivities(newQ), []);
+  const handleQueueAddMember = useCallback((m) => setQueuedMembers(q => [...q, m]), []);
+  const handleQueueUpdateMembers = useCallback((newQ) => setQueuedMembers(newQ), []);
 
   useEffect(() => {
     if (isEditing){
@@ -52,15 +66,7 @@ export default function GrupoForm(){
             privacidad: data.privacidad || 'privado',
             max_participantes: data.max_participantes || ''
           });
-          // Cargar miembros y actividades
-          try {
-            const [mData, aData] = await Promise.all([
-              groupsService.listarMiembros(id),
-              groupsService.listarActividades(id)
-            ]);
-            setMiembros(mData || []);
-            setActividades(aData || []);
-          } catch(e) { console.error(e); }
+          setCurrentId(id);
         }catch(e){
           console.error(e);
           setErrorMessage('Error al cargar los datos del grupo');
@@ -92,7 +98,29 @@ export default function GrupoForm(){
         setSuccessMessage('Grupo actualizado exitosamente');
         setTimeout(() => setSuccessMessage(''), 3000);
       } else {
-        await groupsService.crear(payload);
+        // Crear grupo y luego agregar miembros/actividades en cola
+        const nowIso = new Date().toISOString();
+        payload.fecha_creacion = nowIso;
+        payload.fechaCreacion = nowIso;
+        const res = await groupsService.crear(payload);
+        const createdId = res && (res.id_grupo || res.id || res._id);
+        if (createdId) {
+          // Enviar invitaciones a los miembros en cola (no agregar directamente)
+          try {
+            for (const m of queuedMembers) {
+              await groupsService.invitarMiembro(createdId, m);
+            }
+            for (const a of queuedActivities) {
+              await groupsService.crearActividad(createdId, a);
+            }
+          } catch(e) { console.error('Error al enviar invitaciones o crear actividades:', e); }
+          
+          setQueuedMembers([]);
+          setQueuedActivities([]);
+          setCurrentId(createdId);
+          navigate('/admin/grupos');
+          return;
+        }
         navigate('/admin/grupos');
       }
     }catch(e){
@@ -117,57 +145,121 @@ export default function GrupoForm(){
 
   const tabs = [
     { id: 'info', label: 'Información', icon: <FaInfoCircle /> },
-    { id: 'miembros', label: `Miembros (${miembros.length})`, icon: <FaUsers /> },
-    { id: 'actividades', label: `Actividades (${actividades.length})`, icon: <FaClipboardList /> },
+    { id: 'actividades', label: `Actividades${queuedActivities.length > 0 ? ` (${queuedActivities.length})` : ''}`, icon: <FaClipboardList /> },
+    { id: 'miembros', label: `Miembros${queuedMembers.length > 0 ? ` (${queuedMembers.length})` : ''}`, icon: <FaUsers /> },
   ];
 
   return (
-    <div className="admin-grupo-form-page">
-      <div className="admin-page-content">
+    <div className="grupo-form-content page-content">
+      <PageCard size="xl">
         {/* Header */}
-        <div className="admin-page-header">
-          <h2><FaUserFriends /> {isEditing ? 'Editar Grupo' : 'Crear Grupo'}</h2>
-          <div className="admin-header-actions" style={{ display: 'flex', gap: '0.5rem' }}>
-            <button onClick={() => navigate('/admin/grupos')} className="admin-btn admin-btn-secondary">
-              <FaArrowLeft /> <span className="admin-hidden-mobile">Volver</span>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '1.5rem',
+          flexWrap: 'wrap',
+          gap: '1rem'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <button
+              onClick={() => navigate('/admin/grupos')}
+              style={{
+                background: 'var(--color-panel-solid)',
+                border: '1px solid var(--color-shadow)',
+                borderRadius: '10px',
+                padding: '0.6rem',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: 'var(--color-text-main)',
+                transition: 'all 0.2s ease'
+              }}
+              title="Volver a Grupos"
+            >
+              <FaArrowLeft size={18} />
             </button>
-            <button onClick={submit} className="admin-btn admin-btn-primary" disabled={loading}>
-              {loading ? <FaSpinner className="spin" /> : <FaSave />}
-              <span className="admin-hidden-mobile">{loading ? 'Guardando...' : 'Guardar'}</span>
-            </button>
+            <div>
+              <h2 style={{ margin: 0, color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                {isEditing ? <FaUserFriends /> : <FaPlusCircle />}
+                {isEditing ? 'Editar Grupo' : 'Crear Nuevo Grupo'}
+              </h2>
+              <p style={{ margin: '0.25rem 0 0', color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
+                {isEditing ? 'Modifica la información del grupo' : 'Configura los detalles del nuevo grupo'}
+              </p>
+            </div>
           </div>
+
+          {/* Botón Guardar en header */}
+          <button 
+            type="button" 
+            disabled={loading} 
+            onClick={submit} 
+            style={{
+              padding: '0.75rem 1.5rem',
+              borderRadius: '10px',
+              fontSize: '0.95rem',
+              fontWeight: '500',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              background: 'var(--color-primary)',
+              color: 'white',
+              border: 'none',
+              opacity: loading ? 0.7 : 1,
+              cursor: loading ? 'not-allowed' : 'pointer',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            {loading ? (
+              <>
+                <FaSpinner style={{ animation: 'spin 1s linear infinite' }} /> 
+                Guardando...
+              </>
+            ) : (
+              <>
+                <FaSave /> {isEditing ? 'Guardar Cambios' : 'Crear Grupo'}
+              </>
+            )}
+          </button>
         </div>
 
-        {/* Mensajes */}
+        {/* Mensajes de éxito/error */}
         {successMessage && (
           <div style={{
             background: 'rgba(76, 175, 80, 0.1)',
             color: '#4caf50',
             padding: '1rem',
-            borderRadius: '8px',
+            borderRadius: '10px',
             marginBottom: '1rem',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.5rem'
+            gap: '0.5rem',
+            border: '1px solid rgba(76, 175, 80, 0.3)'
           }}>
             <FaCheckCircle /> {successMessage}
           </div>
         )}
         {errorMessage && (
           <div style={{
-            background: 'rgba(244, 67, 54, 0.1)',
-            color: '#f44336',
+            background: 'rgba(255, 107, 107, 0.1)',
+            color: '#ff6b6b',
             padding: '1rem',
-            borderRadius: '8px',
-            marginBottom: '1rem'
+            borderRadius: '10px',
+            marginBottom: '1rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            border: '1px solid rgba(255, 107, 107, 0.3)'
           }}>
             ✕ {errorMessage}
           </div>
         )}
 
         {loadingData ? (
-          <div style={{ textAlign: 'center', padding: '3rem' }}>
-            <FaSpinner className="spin" size={32} style={{ animation: 'spin 1s linear infinite' }} />
+          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--color-text-secondary)' }}>
+            <FaSpinner className="spin" size={32} style={{ marginBottom: '1rem', animation: 'spin 1s linear infinite' }} />
             <p>Cargando datos del grupo...</p>
           </div>
         ) : (
@@ -177,7 +269,7 @@ export default function GrupoForm(){
               display: 'flex',
               gap: '0.5rem',
               marginBottom: '1.5rem',
-              borderBottom: '2px solid var(--color-shadow, #e0e0e0)',
+              borderBottom: '2px solid var(--color-shadow)',
               paddingBottom: '0',
               overflowX: 'auto'
             }}>
@@ -189,8 +281,8 @@ export default function GrupoForm(){
                   style={{
                     padding: '0.75rem 1.25rem',
                     border: 'none',
-                    background: activeTab === tab.id ? 'var(--color-primary, #2196f3)' : 'transparent',
-                    color: activeTab === tab.id ? 'white' : 'var(--color-text-secondary, #666)',
+                    background: activeTab === tab.id ? 'var(--color-primary)' : 'transparent',
+                    color: activeTab === tab.id ? 'white' : 'var(--color-text-secondary)',
                     borderRadius: '8px 8px 0 0',
                     cursor: 'pointer',
                     display: 'flex',
@@ -207,41 +299,116 @@ export default function GrupoForm(){
               ))}
             </div>
 
-            {/* Tab: Información */}
-            {activeTab === 'info' && (
-              <div className="admin-card" style={{ maxWidth: "700px" }}>
-                <div className="admin-card-body">
+            {/* Contenido de las pestañas */}
+            <div style={{ minHeight: '400px' }}>
+              {/* Tab: Información */}
+              {activeTab === 'info' && (
+                <div style={{
+                  background: 'var(--color-panel)',
+                  borderRadius: '12px',
+                  padding: '1.5rem',
+                  border: '1px solid var(--color-shadow)'
+                }}>
                   <form onSubmit={submit}>
-                    <div className="admin-form-group">
-                      <label className="admin-form-label"><FaTag /> Nombre del Grupo *</label>
+                    {/* Nombre del grupo */}
+                    <div style={{ marginBottom: '1.25rem' }}>
+                      <label style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        marginBottom: '0.5rem',
+                        color: 'var(--color-text-main)',
+                        fontWeight: '500',
+                        fontSize: '0.95rem'
+                      }}>
+                        <FaTag style={{ color: 'var(--color-primary)' }} /> Nombre del grupo *
+                      </label>
                       <input 
-                        className="admin-form-input"
                         name="nombre" 
                         value={form.nombre} 
                         onChange={handleChange} 
                         required 
-                        placeholder="Ingrese el nombre del grupo"
+                        placeholder="Ej: Grupo de apoyo emocional"
+                        style={{
+                          width: '100%',
+                          padding: '0.75rem 1rem',
+                          borderRadius: '10px',
+                          border: '1px solid var(--color-shadow)',
+                          background: 'var(--color-panel-solid)',
+                          color: 'var(--color-text-main)',
+                          fontSize: '0.95rem',
+                          transition: 'border-color 0.2s ease'
+                        }}
                       />
                     </div>
-                    <div className="admin-form-group">
-                      <label className="admin-form-label"><FaAlignLeft /> Descripción</label>
+
+                    {/* Descripción */}
+                    <div style={{ marginBottom: '1.25rem' }}>
+                      <label style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        marginBottom: '0.5rem',
+                        color: 'var(--color-text-main)',
+                        fontWeight: '500',
+                        fontSize: '0.95rem'
+                      }}>
+                        <FaAlignLeft style={{ color: 'var(--color-primary)' }} /> Descripción
+                      </label>
                       <textarea 
-                        className="admin-form-input"
                         name="descripcion" 
                         value={form.descripcion} 
-                        onChange={handleChange}
-                        placeholder="Describa el propósito del grupo"
+                        onChange={handleChange} 
+                        placeholder="Describe el propósito y objetivos del grupo..."
                         rows={4}
+                        style={{
+                          width: '100%',
+                          padding: '0.75rem 1rem',
+                          borderRadius: '10px',
+                          border: '1px solid var(--color-shadow)',
+                          background: 'var(--color-panel-solid)',
+                          color: 'var(--color-text-main)',
+                          fontSize: '0.95rem',
+                          resize: 'vertical',
+                          minHeight: '100px'
+                        }}
                       />
                     </div>
-                    <div className="admin-form-row" style={{ gap: '1rem', marginBottom: '1rem' }}>
-                      <div className="admin-form-group" style={{ flex: 1 }}>
-                        <label className="admin-form-label"><FaTag /> Tipo de Grupo</label>
+
+                    {/* Fila de configuración */}
+                    <div style={{ 
+                      display: 'grid', 
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
+                      gap: '1rem',
+                      marginBottom: '1.25rem'
+                    }}>
+                      {/* Tipo de grupo */}
+                      <div>
+                        <label style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          marginBottom: '0.5rem',
+                          color: 'var(--color-text-main)',
+                          fontWeight: '500',
+                          fontSize: '0.95rem'
+                        }}>
+                          <FaTag style={{ color: getTipoColor(form.tipo_grupo) }} /> Tipo de grupo
+                        </label>
                         <select 
-                          className="admin-form-input"
                           name="tipo_grupo" 
                           value={form.tipo_grupo} 
                           onChange={handleChange}
+                          style={{
+                            width: '100%',
+                            padding: '0.75rem 1rem',
+                            borderRadius: '10px',
+                            border: '1px solid var(--color-shadow)',
+                            background: 'var(--color-panel-solid)',
+                            color: 'var(--color-text-main)',
+                            fontSize: '0.95rem',
+                            cursor: 'pointer'
+                          }}
                         >
                           <option value="apoyo">🤝 Apoyo</option>
                           <option value="terapia">💆 Terapia</option>
@@ -252,173 +419,253 @@ export default function GrupoForm(){
                           <option value="otro">📌 Otro</option>
                         </select>
                       </div>
-                      <div className="admin-form-group" style={{ flex: 1 }}>
-                        <label className="admin-form-label">
-                          {form.privacidad === 'publico' ? <FaGlobe /> : <FaLock />} Privacidad
+
+                      {/* Privacidad */}
+                      <div>
+                        <label style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          marginBottom: '0.5rem',
+                          color: 'var(--color-text-main)',
+                          fontWeight: '500',
+                          fontSize: '0.95rem'
+                        }}>
+                          {form.privacidad === 'publico' ? 
+                            <FaGlobe style={{ color: '#4caf50' }} /> : 
+                            <FaLock style={{ color: '#ff9800' }} />
+                          } Privacidad
                         </label>
                         <select 
-                          className="admin-form-input"
                           name="privacidad" 
                           value={form.privacidad} 
                           onChange={handleChange}
+                          style={{
+                            width: '100%',
+                            padding: '0.75rem 1rem',
+                            borderRadius: '10px',
+                            border: '1px solid var(--color-shadow)',
+                            background: 'var(--color-panel-solid)',
+                            color: 'var(--color-text-main)',
+                            fontSize: '0.95rem',
+                            cursor: 'pointer'
+                          }}
                         >
                           <option value="privado">🔒 Privado</option>
                           <option value="publico">🌐 Público</option>
                           <option value="por_invitacion">✉️ Por invitación</option>
                         </select>
                       </div>
-                    </div>
-                    <div className="admin-form-row" style={{ gap: '1rem' }}>
-                      <div className="admin-form-group" style={{ flex: 1 }}>
-                        <label className="admin-form-label"><FaUsers /> Máx. Participantes</label>
+
+                      {/* Máximo de participantes */}
+                      <div>
+                        <label style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          marginBottom: '0.5rem',
+                          color: 'var(--color-text-main)',
+                          fontWeight: '500',
+                          fontSize: '0.95rem'
+                        }}>
+                          <FaUsers style={{ color: 'var(--color-primary)' }} /> Máx. participantes
+                        </label>
                         <input 
-                          type="number"
-                          className="admin-form-input"
+                          type="number" 
                           name="max_participantes" 
                           value={form.max_participantes} 
-                          onChange={handleChange}
-                          placeholder="Sin límite"
+                          onChange={handleChange} 
                           min={1}
+                          placeholder="Sin límite"
+                          style={{
+                            width: '100%',
+                            padding: '0.75rem 1rem',
+                            borderRadius: '10px',
+                            border: '1px solid var(--color-shadow)',
+                            background: 'var(--color-panel-solid)',
+                            color: 'var(--color-text-main)',
+                            fontSize: '0.95rem'
+                          }}
                         />
                       </div>
-                      {form.privacidad !== 'publico' && (
-                        <div className="admin-form-group" style={{ flex: 1 }}>
-                          <label className="admin-form-label"><FaKey /> Código de Acceso</label>
-                          <input 
-                            className="admin-form-input"
-                            name="codigo_acceso" 
-                            value={form.codigo_acceso} 
-                            onChange={handleChange}
-                            placeholder="Auto-generado si vacío"
-                          />
-                        </div>
-                      )}
+                    </div>
+
+                    {/* Código de acceso (solo si es privado) */}
+                    {form.privacidad !== 'publico' && (
+                      <div style={{ marginBottom: '1.25rem' }}>
+                        <label style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          marginBottom: '0.5rem',
+                          color: 'var(--color-text-main)',
+                          fontWeight: '500',
+                          fontSize: '0.95rem'
+                        }}>
+                          <FaKey style={{ color: '#ff9800' }} /> Código de acceso
+                        </label>
+                        <input 
+                          name="codigo_acceso" 
+                          value={form.codigo_acceso} 
+                          onChange={handleChange} 
+                          placeholder="Se generará automáticamente si se deja vacío"
+                          style={{
+                            width: '100%',
+                            padding: '0.75rem 1rem',
+                            borderRadius: '10px',
+                            border: '1px solid var(--color-shadow)',
+                            background: 'var(--color-panel-solid)',
+                            color: 'var(--color-text-main)',
+                            fontSize: '0.95rem'
+                          }}
+                        />
+                        <p style={{ 
+                          margin: '0.5rem 0 0', 
+                          fontSize: '0.8rem', 
+                          color: 'var(--color-text-secondary)' 
+                        }}>
+                          Los miembros necesitarán este código para unirse al grupo.
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Facilitador (solo lectura) */}
+                    <div>
+                      <label style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        marginBottom: '0.5rem',
+                        color: 'var(--color-text-main)',
+                        fontWeight: '500',
+                        fontSize: '0.95rem'
+                      }}>
+                        <FaUser style={{ color: 'var(--color-primary)' }} /> Facilitador
+                      </label>
+                      <input 
+                        value={userData ? (userData.nombre || userData.name || userData.usuario || 'Administrador') : 'Administrador'} 
+                        readOnly 
+                        style={{
+                          width: '100%',
+                          padding: '0.75rem 1rem',
+                          borderRadius: '10px',
+                          border: '1px solid var(--color-shadow)',
+                          background: 'var(--color-panel)',
+                          color: 'var(--color-text-secondary)',
+                          fontSize: '0.95rem',
+                          cursor: 'not-allowed'
+                        }}
+                      />
                     </div>
                   </form>
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* Tab: Miembros */}
-            {activeTab === 'miembros' && (
-              <div className="admin-card">
-                <div className="admin-card-body">
-                  <h3 style={{ margin: '0 0 1rem 0' }}>Miembros del Grupo</h3>
-                  {miembros.length > 0 ? (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
-                      {miembros.map(m => (
-                        <div key={m.id_grupo_miembro || m.id} style={{
-                          padding: '1rem',
-                          borderRadius: '8px',
-                          border: '1px solid #e0e0e0',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '1rem'
-                        }}>
-                          <div style={{
-                            width: '40px',
-                            height: '40px',
-                            borderRadius: '50%',
-                            background: '#2196f3',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            color: 'white',
-                            fontWeight: '600'
-                          }}>
-                            {(m.nombre || 'U')[0].toUpperCase()}
-                          </div>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontWeight: '600' }}>{m.nombre} {m.apellido}</div>
-                            <div style={{ fontSize: '0.85rem', color: '#666', textTransform: 'capitalize' }}>{m.rol_grupo}</div>
-                          </div>
-                          <span style={{
-                            padding: '4px 8px',
-                            borderRadius: '12px',
-                            fontSize: '0.75rem',
-                            background: m.estado === 'activo' ? 'rgba(76, 175, 80, 0.1)' : 'rgba(158, 158, 158, 0.1)',
-                            color: m.estado === 'activo' ? '#4caf50' : '#9e9e9e'
-                          }}>
-                            {m.estado}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p style={{ textAlign: 'center', color: '#666', padding: '2rem' }}>
-                      No hay miembros en este grupo aún.
-                    </p>
-                  )}
+              {/* Tab: Actividades */}
+              {activeTab === 'actividades' && (
+                <div style={{
+                  background: 'var(--color-panel)',
+                  borderRadius: '12px',
+                  padding: '1.5rem',
+                  border: '1px solid var(--color-shadow)'
+                }}>
+                  <GroupActivitiesPanel 
+                    grupoId={currentId} 
+                    onQueueAdd={handleQueueAddActivity} 
+                    onQueueUpdate={handleQueueUpdateActivities} 
+                    queuedActivities={queuedActivities} 
+                  />
                 </div>
-              </div>
-            )}
+              )}
 
-            {/* Tab: Actividades */}
-            {activeTab === 'actividades' && (
-              <div className="admin-card">
-                <div className="admin-card-body">
-                  <h3 style={{ margin: '0 0 1rem 0' }}>Actividades del Grupo</h3>
-                  {actividades.length > 0 ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-                      {actividades.map(a => (
-                        <div key={a.id_actividad || a.id} style={{
-                          padding: '1rem',
-                          borderRadius: '8px',
-                          border: '1px solid #e0e0e0',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center'
-                        }}>
-                          <div>
-                            <div style={{ fontWeight: '600', marginBottom: '0.25rem' }}>{a.titulo}</div>
-                            {a.descripcion && (
-                              <div style={{ fontSize: '0.9rem', color: '#666' }}>{a.descripcion}</div>
-                            )}
-                            <div style={{ fontSize: '0.8rem', color: '#999', marginTop: '0.25rem' }}>
-                              Tipo: {a.tipo_actividad} | Participantes: {a.participantes_completados || 0}/{a.participantes_totales || 0}
-                            </div>
-                          </div>
-                          <span style={{
-                            padding: '4px 8px',
-                            borderRadius: '12px',
-                            fontSize: '0.75rem',
-                            background: a.completada ? 'rgba(76, 175, 80, 0.1)' : 'rgba(255, 152, 0, 0.1)',
-                            color: a.completada ? '#4caf50' : '#ff9800'
-                          }}>
-                            {a.completada ? 'Completada' : 'Pendiente'}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p style={{ textAlign: 'center', color: '#666', padding: '2rem' }}>
-                      No hay actividades programadas aún.
-                    </p>
-                  )}
+              {/* Tab: Miembros */}
+              {activeTab === 'miembros' && (
+                <div style={{
+                  background: 'var(--color-panel)',
+                  borderRadius: '12px',
+                  padding: '1.5rem',
+                  border: '1px solid var(--color-shadow)'
+                }}>
+                  <GroupMembersPanel 
+                    grupoId={currentId} 
+                    onQueueAdd={handleQueueAddMember} 
+                    queuedMembers={queuedMembers} 
+                    onQueueUpdate={handleQueueUpdateMembers} 
+                  />
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
-            {/* Botones footer */}
-            <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem', justifyContent: 'flex-end' }}>
-              <button type="button" className="admin-btn admin-btn-secondary" onClick={() => navigate('/admin/grupos')}>
-                Cancelar
+            {/* Botones de acción en footer */}
+            <div style={{
+              display: 'flex',
+              gap: '0.75rem',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              marginTop: '1.5rem',
+              paddingTop: '1.5rem',
+              borderTop: '1px solid var(--color-shadow)'
+            }}>
+              <button 
+                type="button" 
+                onClick={() => navigate('/admin/grupos')} 
+                style={{
+                  padding: '0.75rem 1.5rem',
+                  borderRadius: '10px',
+                  border: '1px solid var(--color-shadow)',
+                  background: 'var(--color-panel-solid)',
+                  color: 'var(--color-text-main)',
+                  cursor: 'pointer',
+                  fontSize: '0.95rem',
+                  fontWeight: '500',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                <FaArrowLeft /> Cancelar
               </button>
-              <button type="button" className="admin-btn admin-btn-primary" disabled={loading} onClick={submit}>
-                <FaSave /> {loading ? 'Guardando...' : 'Guardar'}
+              <button 
+                type="button" 
+                disabled={loading} 
+                onClick={submit} 
+                style={{
+                  padding: '0.75rem 1.5rem',
+                  borderRadius: '10px',
+                  fontSize: '0.95rem',
+                  fontWeight: '500',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  background: 'var(--color-primary)',
+                  color: 'white',
+                  border: 'none',
+                  opacity: loading ? 0.7 : 1,
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                {loading ? (
+                  <>
+                    <FaSpinner style={{ animation: 'spin 1s linear infinite' }} /> 
+                    Guardando...
+                  </>
+                ) : (
+                  <>
+                    <FaSave /> {isEditing ? 'Guardar Cambios' : 'Crear Grupo'}
+                  </>
+                )}
               </button>
             </div>
           </>
         )}
-      </div>
+      </PageCard>
 
       <style>{`
         @keyframes spin {
           from { transform: rotate(0deg); }
           to { transform: rotate(360deg); }
-        }
-        .spin {
-          animation: spin 1s linear infinite;
         }
       `}</style>
     </div>

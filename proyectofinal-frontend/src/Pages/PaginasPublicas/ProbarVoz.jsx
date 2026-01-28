@@ -278,7 +278,7 @@ const ProbarVoz = () => {
             </div>
           </div>
 
-          {error && <div style={{ color: "#d32f2f", padding: 12, background: "#ffebee", borderRadius: 8 }}><FaExclamationTriangle /> {error}</div>}
+          {error && <div style={{ color: "#ff6b6b", padding: 12, background: "rgba(255, 107, 107, 0.1)", borderRadius: 8 }}><FaExclamationTriangle /> {error}</div>}
 
           <div style={{ display: "flex", gap: 16, alignItems: "center", marginBottom: 12, flexWrap: "wrap" }}>
             {!isRecording ? (
@@ -294,10 +294,10 @@ const ProbarVoz = () => {
             <div style={{
               minWidth: 120,
               padding: "8px 16px",
-              background: isRecording ? "#ffebee" : "var(--color-panel)",
+              background: isRecording ? "rgba(255, 107, 107, 0.1)" : "var(--color-panel)",
               borderRadius: 8,
               fontWeight: "bold",
-              color: isRecording ? "#d32f2f" : "var(--color-text-main)",
+              color: isRecording ? "#ff6b6b" : "var(--color-text-main)",
             }}>
               {Math.floor(recTime / 60)}:{String(recTime % 60).padStart(2, "0")}
             </div>

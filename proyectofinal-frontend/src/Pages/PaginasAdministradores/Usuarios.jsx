@@ -55,7 +55,7 @@ const Usuarios = () => {
 
   useEffect(() => {
     const apply = () => {
-      // clone to avoid mutating state
+      // clonar para evitar mutar el estado
       let list = (users || []).slice();
       if (filter.rol && filter.rol !== 'todos') {
         list = list.filter(u => (u.roles || []).includes(filter.rol));
@@ -73,7 +73,7 @@ const Usuarios = () => {
         const q = filter.busqueda.toLowerCase();
         list = list.filter(u => `${u.nombre} ${u.apellido} ${u.email}`.toLowerCase().includes(q));
       }
-      // Ensure the current logged-in admin appears first in the list
+      // Asegurar que el admin conectado actual aparezca primero en la lista
       if (currentUserId != null) {
         const matchIndex = list.findIndex(u => {
           const uid = u?.id ?? u?.id_usuario ?? u?.user_id ?? u?.userId;
@@ -153,7 +153,7 @@ const Usuarios = () => {
   };
 
   const toggleUserStatus = async (id, currentStatus) => {
-    // Prevent the logged-in admin from deactivating their own account
+    // Prevenir que el admin conectado desactive su propia cuenta
     if (id === currentUserId) {
       setMsg("No puedes desactivar tu propia cuenta");
       setTimeout(() => setMsg(""), 3000);

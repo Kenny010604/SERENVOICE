@@ -2,7 +2,7 @@ import apiClient from './apiClient';
 import api from '../config/api';
 
 class AudioService {
-  // Analiza el audio y envía userId
+  // Analiza el audio y envía el id del usuario
   async analyzeAudio(audioBlob, duration, userId) {
     try {
       const formData = new FormData();

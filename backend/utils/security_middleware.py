@@ -1,7 +1,7 @@
 # backend/utils/security_middleware.py
 """
 Middleware de seguridad para SerenVoice.
-Incluye: Rate Limiting, Security Headers, CORS seguro, Logging seguro.
+Incluye: Limitación de tasa, Cabeceras de seguridad, CORS seguro, Registro seguro.
 """
 
 from flask import request, g, jsonify
@@ -20,39 +20,39 @@ from typing import Optional, Callable
 # ============================================
 def get_client_identifier() -> str:
     """
-    Obtiene identificador único del cliente para rate limiting.
-    Usa IP + User-Agent hash para mejor identificación.
-    EXCLUYE peticiones OPTIONS (CORS preflight) del rate limiting.
+    Obtiene identificador único del cliente para limitación de tasa.
+    Usa IP + hash de User-Agent para mejor identificación.
+    EXCLUYE peticiones OPTIONS (CORS preflight) de la limitación de tasa.
     """
-    # Excluir peticiones OPTIONS del rate limiting
+    # Excluir peticiones OPTIONS de la limitación de tasa
     if request.method == 'OPTIONS':
-        return None  # Esto hace que el limiter no aplique rate limiting
+        return None  # Esto hace que el limitador no aplique restricción
     
     ip = get_remote_address()
     user_agent = request.headers.get('User-Agent', '')
     
-    # Crear hash del user agent para privacidad
+    # Crear hash del agente de usuario para privacidad
     ua_hash = hashlib.sha256(user_agent.encode()).hexdigest()[:8]
     
     return f"{ip}:{ua_hash}"
 
 
-# Instancia global del limiter (se inicializa en app.py)
+# Instancia global del limitador (se inicializa en app.py)
 limiter = Limiter(
     key_func=get_client_identifier,
-    default_limits=["500 per day", "150 per hour"],  # Aumentado para polling frecuente
+    default_limits=["500 per day", "150 per hour"],  # Aumentado para sondeo frecuente
     storage_uri="memory://",
     strategy="fixed-window",
-    swallow_errors=True  # No romper la app si hay error en limiter
+    swallow_errors=True  # No romper la app si hay error en el limitador
 )
 
 
 # ============================================
-# SECURITY HEADERS
+# CABECERAS DE SEGURIDAD
 # ============================================
 def add_security_headers(response):
     """
-    Añade headers de seguridad a todas las respuestas.
+    Añade cabeceras de seguridad a todas las respuestas.
     """
     # Prevenir clickjacking
     response.headers['X-Frame-Options'] = 'SAMEORIGIN'
@@ -63,10 +63,10 @@ def add_security_headers(response):
     # Habilitar protección XSS del navegador
     response.headers['X-XSS-Protection'] = '1; mode=block'
     
-    # Referrer Policy - no enviar referrer a otros dominios
+    # Política de Referrer - no enviar referrer a otros dominios
     response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
     
-    # Permissions Policy - restringir APIs del navegador
+    # Política de Permisos - restringir APIs del navegador
     response.headers['Permissions-Policy'] = (
         "geolocation=(), "
         "microphone=(self), "  # Permitir micrófono solo en mismo origen (necesario para grabación)
@@ -74,7 +74,7 @@ def add_security_headers(response):
         "payment=()"
     )
     
-    # Content Security Policy (CSP) - IMPORTANTE para producción
+    # Política de Seguridad de Contenido (CSP) - IMPORTANTE para producción
     # En desarrollo puede ser más permisivo
     if os.getenv('FLASK_ENV') == 'production':
         response.headers['Content-Security-Policy'] = (
@@ -88,13 +88,13 @@ def add_security_headers(response):
             "frame-ancestors 'self';"
         )
     
-    # HSTS (HTTP Strict Transport Security) - solo en producción con HTTPS
+    # HSTS (Seguridad de Transporte Estricta HTTP) - solo en producción con HTTPS
     if os.getenv('FLASK_ENV') == 'production':
         response.headers['Strict-Transport-Security'] = (
             'max-age=31536000; includeSubDomains; preload'
         )
     
-    # Cache control para datos sensibles
+    # Control de caché para datos sensibles
     if '/api/auth/' in request.path or '/api/usuario/' in request.path:
         response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, private'
         response.headers['Pragma'] = 'no-cache'
@@ -104,7 +104,7 @@ def add_security_headers(response):
 
 
 # ============================================
-# CORS CONFIGURACIÓN SEGURA
+# CONFIGURACIÓN SEGURA DE CORS
 # ============================================
 def get_allowed_origins() -> list:
     """
@@ -172,14 +172,14 @@ def get_cors_config() -> dict:
 
 
 # ============================================
-# LOGGING SEGURO (sin datos sensibles)
+# REGISTRO SEGURO (sin datos sensibles)
 # ============================================
 class SecureLogger:
     """
-    Logger que sanitiza datos sensibles antes de escribir.
+    Registrador que sanitiza datos sensibles antes de escribir.
     """
     
-    # Campos que NUNCA deben loguearse
+    # Campos que NUNCA deben registrarse
     SENSITIVE_FIELDS = {
         'contrasena', 'password', 'token', 'secret', 'api_key',
         'authorization', 'cookie', 'session', 'credit_card',
@@ -233,7 +233,7 @@ class SecureLogger:
     @staticmethod
     def log(level: str, message: str, data: dict = None, user_id: int = None):
         """
-        Log seguro con timestamp y contexto.
+        Registro seguro con marca de tiempo y contexto.
         """
         timestamp = datetime.now().isoformat()
         
@@ -275,7 +275,7 @@ class SecureLogger:
     
     @staticmethod
     def security(message: str, data: dict = None, user_id: int = None):
-        """Log específico para eventos de seguridad."""
+        """Registro específico para eventos de seguridad."""
         SecureLogger.log("security", message, data, user_id)
 
 
@@ -301,11 +301,11 @@ def generate_jwt_secret() -> str:
 
 
 # ============================================
-# REQUEST ID MIDDLEWARE
+# MIDDLEWARE DE ID DE PETICIÓN
 # ============================================
 def add_request_id():
     """
-    Añade un ID único a cada request para trazabilidad.
+    Añade un ID único a cada petición para trazabilidad.
     """
     g.request_id = secrets.token_hex(8)
     g.request_start = datetime.now()
@@ -313,15 +313,15 @@ def add_request_id():
 
 def log_request_completion(response):
     """
-    Loguea la finalización del request con métricas.
+    Registra la finalización de la petición con métricas.
     """
     if hasattr(g, 'request_start'):
         duration = (datetime.now() - g.request_start).total_seconds() * 1000
         
-        # Solo loguear en producción o si es lento
+        # Solo registrar en producción o si es lento
         if os.getenv('FLASK_ENV') == 'production' or duration > 1000:
             secure_log.info(
-                "Request completed",
+                "Petición completada",
                 data={
                     "duration_ms": round(duration, 2),
                     "status": response.status_code
@@ -337,7 +337,7 @@ def log_request_completion(response):
 def sensitive_endpoint(audit_action: str = None):
     """
     Decorador para marcar endpoints que manejan datos sensibles.
-    Aplica logging de auditoría y validaciones adicionales.
+    Aplica registro de auditoría y validaciones adicionales.
     """
     def decorator(fn: Callable):
         @wraps(fn)
@@ -361,7 +361,7 @@ def sensitive_endpoint(audit_action: str = None):
 # ============================================
 def validate_content_type(allowed_types: list = None):
     """
-    Decorador para validar Content-Type de requests.
+    Decorador para validar Content-Type de las peticiones.
     """
     if allowed_types is None:
         allowed_types = ['application/json']
@@ -371,7 +371,7 @@ def validate_content_type(allowed_types: list = None):
         def wrapper(*args, **kwargs):
             content_type = request.content_type or ''
             
-            # Permitir multipart para uploads
+            # Permitir multipart para subidas de archivos
             if 'multipart/form-data' in content_type:
                 return fn(*args, **kwargs)
             

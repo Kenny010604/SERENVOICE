@@ -91,7 +91,7 @@ class Sesion:
                 estado = 'cerrada'
             WHERE id_sesion = %s
         """
-        # Note: TIMEDIFF(fecha_fin, fecha_inicio) returns TIME
+        # Nota: TIMEDIFF(fecha_fin, fecha_inicio) retorna TIME
         DatabaseConnection.execute_query(query, (fecha_fin, fecha_fin, id_sesion), fetch=False)
         return True
     

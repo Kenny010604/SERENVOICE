@@ -6,7 +6,7 @@ from scipy.stats import skew, kurtosis
 class FeatureExtractor:
     """
     Extrae un conjunto amplio y consistente de características acústicas
-    para análisis emocional / ML.
+    para análisis emocional / Aprendizaje Automático.
     """
 
     def extract(self, audio_data):
@@ -17,7 +17,7 @@ class FeatureExtractor:
             features = []
 
             # ==========================================================
-            # 1. PITCH (Media + Desviación)
+            # 1. TONO (Media + Desviación)
             # ==========================================================
             try:
                 pitches, magnitudes = librosa.piptrack(
@@ -49,7 +49,7 @@ class FeatureExtractor:
                 features += [0.05, 0.01]
 
             # ==========================================================
-            # 3. ZERO CROSSING RATE
+            # 3. TASA DE CRUCE POR CERO
             # ==========================================================
             try:
                 zcr = librosa.feature.zero_crossing_rate(y=y)[0]
@@ -58,7 +58,7 @@ class FeatureExtractor:
                 features += [0.05, 0.01]
 
             # ==========================================================
-            # 4. ESPECTRO (Centroid, Rolloff)
+            # 4. ESPECTRO (Centroide, Caída espectral)
             # ==========================================================
             try:
                 cent = librosa.feature.spectral_centroid(y=y, sr=sr)[0]
@@ -80,7 +80,7 @@ class FeatureExtractor:
                 features.append(120.0)
 
             # ==========================================================
-            # 6. ESPECTRAL CONTRAST
+            # 6. CONTRASTE ESPECTRAL
             # ==========================================================
             try:
                 contrast = librosa.feature.spectral_contrast(y=y, sr=sr)
@@ -98,7 +98,7 @@ class FeatureExtractor:
                 features += [0.5, 0.1]
 
             # ==========================================================
-            # 8. MFCCs (13 MFCCs → mean + std = 26 features)
+            # 8. MFCCs (13 MFCCs → media + desv = 26 características)
             # ==========================================================
             try:
                 mfccs = librosa.feature.mfcc(y=y, sr=sr, n_mfcc=13)
@@ -118,5 +118,5 @@ class FeatureExtractor:
             return np.array(features, dtype=np.float32)
 
         except Exception as e:
-            print(f"[FeatureExtractor] ERROR global extrayendo características: {e}")
+            print(f"[ExtractorCaracteristicas] ERROR global extrayendo características: {e}")
             return np.zeros(43, dtype=np.float32)  # tamaño mínimo

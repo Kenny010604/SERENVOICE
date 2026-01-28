@@ -26,7 +26,7 @@ export const useAuth = () => {
         setIsAuthenticated(true);
       }
     } catch (error) {
-      console.error("Error verificando autenticación:", error);
+      console.error("Error al verificar autenticación:", error);
       setUser(null);
       setIsAuthenticated(false);
     } finally {

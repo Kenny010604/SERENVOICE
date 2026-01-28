@@ -107,7 +107,7 @@ const Notificaciones = () => {
 
   const getPriorityColor = (prioridad) => {
     switch (prioridad) {
-      case 'urgente': return '#f44336';
+      case 'urgente': return '#ff6b6b';
       case 'alta': return '#ff9800';
       case 'media': return '#ffc107';
       case 'baja': return '#4caf50';

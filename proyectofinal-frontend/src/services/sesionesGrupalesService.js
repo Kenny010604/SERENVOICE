@@ -1,6 +1,7 @@
 import apiClient from './apiClient';
 
-const BASE_URL = '/api/sesiones-grupales';
+// Nota: apiClient.baseURL ya incluye '/api', así que no lo necesitamos aquí
+const BASE_URL = '/sesiones-grupales';
 
 const sesionesGrupalesService = {
   /**

@@ -79,9 +79,9 @@ const Alertas = () => {
     try {
       setSelectedAlert(alerts.find(a => (a.id_alerta || a.id) === id) || null);
       setShowAssignModal(true);
-      // fetch admins (use admin users endpoint that returns only admins)
+      // obtener admins (usar endpoint de usuarios admin que retorna solo admins)
       const res = await apiClient.get(api.endpoints.admin.usuarios.list);
-      // backend may return { success: true, usuarios: [...] } or { success: true, data: [...] }
+      // el backend puede retornar { success: true, usuarios: [...] } o { success: true, data: [...] }
       const adminsList = res.data?.usuarios || res.data?.data || res.data || [];
       setAdmins(adminsList);
       setSelectedAdmin(null);
@@ -149,7 +149,7 @@ const Alertas = () => {
 
   const getSeverityColor = (tipo) => {
     switch (tipo) {
-      case 'critica': return '#f44336';
+      case 'critica': return '#ff6b6b';
       case 'alta': return '#ff9800';
       case 'media': return '#ffc107';
       case 'baja': return '#4caf50';
@@ -190,7 +190,7 @@ const Alertas = () => {
         <PageCard size="xl">
           <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
             <h2 style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "0.5rem", margin: 0 }}>
-              <FaBell style={{ color: "#f44336" }} /> Gestión de Alertas Críticas
+              <FaBell style={{ color: "#ff6b6b" }} /> Gestión de Alertas Críticas
             </h2>
             <p style={{ color: "var(--color-text-secondary)", margin: "0.5rem 0 0 0" }}>
               Monitorea y gestiona las alertas del sistema

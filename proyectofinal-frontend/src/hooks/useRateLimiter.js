@@ -1,19 +1,19 @@
 // src/hooks/useRateLimiter.js
-// Hook para implementar rate limiting en el cliente
+// Hook para implementar limitación de tasa en el cliente
 // Previene spam en formularios y protege contra abusos
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import secureLogger from '../utils/secureLogger';
 
 /**
- * Hook para rate limiting en formularios y acciones
+ * Hook para limitación de tasa en formularios y acciones
  * 
  * @param {Object} options
- * @param {number} options.maxAttempts - Máximo de intentos permitidos (default: 5)
- * @param {number} options.windowMs - Ventana de tiempo en ms (default: 60000 = 1 min)
- * @param {number} options.lockoutMs - Tiempo de bloqueo en ms (default: 300000 = 5 min)
+ * @param {number} options.maxAttempts - Máximo de intentos permitidos (por defecto: 5)
+ * @param {number} options.windowMs - Ventana de tiempo en ms (por defecto: 60000 = 1 min)
+ * @param {number} options.lockoutMs - Tiempo de bloqueo en ms (por defecto: 300000 = 5 min)
  * @param {string} options.storageKey - Clave para persistir en sessionStorage
- * @returns {Object} Estado y funciones del rate limiter
+ * @returns {Object} Estado y funciones del limitador de tasa
  */
 const useRateLimiter = ({
   maxAttempts = 5,
@@ -35,7 +35,7 @@ const useRateLimiter = ({
           const data = JSON.parse(stored);
           const now = Date.now();
           
-          // Verificar si hay un lockout activo
+          // Verificar si hay un bloqueo activo
           if (data.lockoutEnd && data.lockoutEnd > now) {
             setIsLocked(true);
             setLockoutEnd(data.lockoutEnd);
@@ -47,7 +47,7 @@ const useRateLimiter = ({
           setAttempts(validAttempts);
         }
       } catch (e) {
-        secureLogger.warn('Error loading rate limiter state:', e);
+        secureLogger.warn('Error cargando estado del limitador de tasa:', e);
       }
     }
     
@@ -67,12 +67,12 @@ const useRateLimiter = ({
           lockoutEnd: newLockoutEnd
         }));
       } catch (e) {
-        secureLogger.warn('Error saving rate limiter state:', e);
+        secureLogger.warn('Error guardando estado del limitador de tasa:', e);
       }
     }
   }, [storageKey]);
 
-  // Programar fin del lockout
+  // Programar fin del bloqueo
   const scheduleLockoutEnd = useCallback((ms) => {
     if (lockoutTimerRef.current) {
       clearTimeout(lockoutTimerRef.current);
@@ -83,7 +83,7 @@ const useRateLimiter = ({
       setLockoutEnd(null);
       setAttempts([]);
       saveState([], null);
-      secureLogger.debug('Rate limiter lockout ended');
+      secureLogger.debug('Bloqueo del limitador de tasa terminado');
     }, ms);
   }, [saveState]);
 

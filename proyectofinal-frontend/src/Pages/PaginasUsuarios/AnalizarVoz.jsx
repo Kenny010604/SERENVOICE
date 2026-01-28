@@ -107,7 +107,7 @@ const AnalizarVoz = () => {
       try {
         audioRef.current.load();
       } catch (e) {
-        console.warn("Unable to reload audio element:", e);
+        console.warn("No se pudo recargar el elemento de audio:", e);
       }
     }
   }, [audioURL, audioRef]);
@@ -341,7 +341,7 @@ const AnalizarVoz = () => {
               }
             }
           } catch (e) {
-            console.warn('Failed to parse token payload', e);
+            console.warn('Fallo al parsear payload del token', e);
           }
         }
       }
@@ -420,12 +420,12 @@ const AnalizarVoz = () => {
 
           {!mediaSupported && error && (
             <div style={{
-              color: "#d32f2f",
+              color: "#ff6b6b",
               padding: 16,
-              background: "#ffebee",
+              background: "rgba(255, 107, 107, 0.1)",
               borderRadius: 8,
               marginBottom: 16,
-              border: "2px solid #ef5350"
+              border: "2px solid #ff6b6b"
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
                 <FaExclamationTriangle size={24} />
@@ -496,7 +496,7 @@ const AnalizarVoz = () => {
               background: isRecording ? "#ffebee" : "var(--color-panel)",
               borderRadius: 8,
               fontWeight: "bold",
-              color: isRecording ? "#d32f2f" : "var(--color-text-main)",
+              color: isRecording ? "#ff6b6b" : "var(--color-text-main)",
             }}>
               {Math.floor(recTime / 60)}:{String(recTime % 60).padStart(2, "0")}
             </div>
@@ -531,12 +531,12 @@ const AnalizarVoz = () => {
 
           {error && !isAnalyzing && (
             <div style={{
-              color: "#d32f2f",
+              color: "#ff6b6b",
               padding: 16,
-              background: "#ffebee",
+              background: "rgba(255, 107, 107, 0.1)",
               borderRadius: 8,
               marginTop: 16,
-              border: "2px solid #ef5350"
+              border: "2px solid #ff6b6b"
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <FaExclamationTriangle size={20} />
@@ -673,7 +673,7 @@ const AnalizarVoz = () => {
 
             const getPrioridadColor = (prioridad) => {
               switch (prioridad) {
-                case 'alta': return '#d32f2f';
+                case 'alta': return '#ff6b6b';
                 case 'media': return '#ff9800';
                 case 'baja': return '#4caf50';
                 default: return 'var(--color-text-secondary)';

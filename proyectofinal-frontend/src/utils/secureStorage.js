@@ -38,7 +38,7 @@ const createSecureStorage = () => {
       if (_tokenExpiry) s.setItem(KEYS.EXPIRY, _tokenExpiry.toString());
       s.setItem(KEYS.PERSISTENT, _isPersistent.toString());
     } catch (e) {
-      console.warn('Error saving tokens:', e);
+      console.warn('Error guardando tokens:', e);
     }
   };
   
@@ -77,7 +77,7 @@ const createSecureStorage = () => {
         });
       }
     } catch (e) {
-      console.warn('Error loading tokens:', e);
+      console.warn('Error cargando tokens:', e);
     }
   };
 

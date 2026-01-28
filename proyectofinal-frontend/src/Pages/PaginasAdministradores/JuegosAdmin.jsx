@@ -145,14 +145,14 @@ const JuegosAdmin = () => {
     
     try {
       if (isEditing && selectedJuego) {
-        // Update
+        // Actualizar
         await apiClient.put(`${api.endpoints.juegos.list}/${selectedJuego.id}`, formData);
         setJuegos(prev => prev.map(j => 
           j.id === selectedJuego.id ? { ...j, ...formData } : j
         ));
         showMessage("Juego actualizado correctamente");
       } else {
-        // Create
+        // Crear
         const res = await apiClient.post(api.endpoints.juegos.list, formData);
         const nuevoJuego = res.data?.data || res.data?.juego || { id: Date.now(), ...formData };
         setJuegos(prev => [...prev, nuevoJuego]);

@@ -178,9 +178,9 @@ const JuegoMindfulness = ({ juego, onFinish, onExit }) => {
     <div className="juego-container size-xl">
       {/* Header con estadísticas */}
       <div className="juego-garden-header">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem" }}>
           <div>
-            <h2 style={{ margin: 0 }}>Mi Jardín Zen</h2>
+            <h2 style={{ margin: 0 }}>Mi Jardín Zen 💧</h2>
             <p style={{ margin: "5px 0 0 0" }}>Nivel {nivelJardin} • ⏱️ {formatearTiempo(segundos)}</p>
           </div>
           <div className="juego-garden-stats">
@@ -207,47 +207,45 @@ const JuegoMindfulness = ({ juego, onFinish, onExit }) => {
         </div>
       )}
 
-      <div className="juego-garden-layout">
-        {/* Área del jardín */}
-        <div>
-          <div className="juego-garden-area">
-            {/* Suelo */}
-            <div className="juego-garden-ground" />
+      {/* Área del jardín - Full width */}
+      <div className="juego-garden-area" style={{ width: "100%", height: "400px", marginBottom: "1rem" }}>
+        {/* Suelo */}
+        <div className="juego-garden-ground" />
 
-            {/* Césped */}
-            <div className="juego-garden-grass" />
+        {/* Césped */}
+        <div className="juego-garden-grass" />
 
-            {/* Plantas plantadas */}
-            {jardin.map((planta) => (
-              <div
-                key={planta.id}
-                onClick={() => setPlantaSeleccionada(planta)}
-                className={`juego-garden-plant ${plantaSeleccionada?.id === planta.id ? 'selected' : ''}`}
-                style={{
-                  left: `${planta.posX}%`,
-                  top: `${planta.posY}%`,
-                  fontSize: `${2 + planta.tamaño * 2}rem`,
-                }}
-              >
-                {planta.emoji}
-              </div>
-            ))}
-
-            {/* Decoraciones fijas */}
-            <div className="juego-garden-decor" style={{ bottom: "35%", left: "10%" }}>☁️</div>
-            <div className="juego-garden-decor" style={{ bottom: "40%", right: "15%" }}>☁️</div>
-            <div className="juego-garden-decor juego-garden-sun" style={{ top: "10%", right: "10%" }}>☀️</div>
+        {/* Plantas plantadas */}
+        {jardin.map((planta) => (
+          <div
+            key={planta.id}
+            onClick={() => setPlantaSeleccionada(planta)}
+            className={`juego-garden-plant ${plantaSeleccionada?.id === planta.id ? 'selected' : ''}`}
+            style={{
+              left: `${planta.posX}%`,
+              top: `${planta.posY}%`,
+              fontSize: `${2 + planta.tamaño * 2}rem`,
+            }}
+          >
+            {planta.emoji}
           </div>
+        ))}
 
-          {/* Panel de planta seleccionada */}
-          {plantaSeleccionada && (
-            <div className="juego-garden-selected-panel">
-              <div className="selected-plant-info">
-                <span className="plant-emoji">{plantaSeleccionada.emoji}</span>
-                <strong>{plantaSeleccionada.nombre}</strong>
-                <span className="plant-size">
-                  Tamaño: {plantaSeleccionada.tamaño.toFixed(1)}x
-                </span>
+        {/* Decoraciones fijas */}
+        <div className="juego-garden-decor" style={{ bottom: "35%", left: "10%" }}>☁️</div>
+        <div className="juego-garden-decor" style={{ bottom: "40%", right: "15%" }}>☁️</div>
+        <div className="juego-garden-decor juego-garden-sun" style={{ top: "10%", right: "10%" }}>☀️</div>
+      </div>
+
+      {/* Panel de planta seleccionada */}
+      {plantaSeleccionada && (
+        <div className="juego-garden-selected-panel" style={{ marginBottom: "1rem" }}>
+          <div className="selected-plant-info">
+            <span className="plant-emoji">{plantaSeleccionada.emoji}</span>
+            <strong>{plantaSeleccionada.nombre}</strong>
+            <span className="plant-size">
+              Tamaño: {plantaSeleccionada.tamaño.toFixed(1)}x
+            </span>
               </div>
               <div className="selected-plant-actions">
                 <button
@@ -268,51 +266,54 @@ const JuegoMindfulness = ({ juego, onFinish, onExit }) => {
               </div>
             </div>
           )}
-        </div>
 
-        {/* Panel lateral - Plantar */}
-        <div className="juego-garden-sidebar">
-          <h3 className="sidebar-title">🌱 Plantas Disponibles</h3>
-          <div className="juego-garden-plants-list">
-            {plantas.map((planta) => {
-              const puedeComprarse = agua >= planta.costo.agua && sol >= planta.costo.sol;
-              
-              return (
-                <div
-                  key={planta.id}
-                  onClick={() => puedeComprarse && plantarPlanta(planta)}
-                  className={`juego-garden-plant-card ${puedeComprarse ? 'available' : 'unavailable'}`}
-                >
-                  <div className="plant-card-content">
-                    <span className="plant-card-emoji">{planta.emoji}</span>
-                    <div className="plant-card-info">
-                      <div className="plant-card-name">{planta.nombre}</div>
-                      <div className="plant-card-cost">
-                        💧 {planta.costo.agua} • ☀️ {planta.costo.sol}
-                      </div>
+      {/* Plantas Disponibles - Grid horizontal */}
+      <div style={{ marginBottom: "1rem" }}>
+        <h3 style={{ marginBottom: "1rem", color: "var(--color-text-main)" }}>🌱 Plantas Disponibles</h3>
+        <div style={{ 
+          display: "grid", 
+          gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", 
+          gap: "0.75rem" 
+        }}>
+          {plantas.map((planta) => {
+            const puedeComprarse = agua >= planta.costo.agua && sol >= planta.costo.sol;
+            
+            return (
+              <div
+                key={planta.id}
+                onClick={() => puedeComprarse && plantarPlanta(planta)}
+                className={`juego-garden-plant-card ${puedeComprarse ? 'available' : 'unavailable'}`}
+                style={{ marginBottom: 0 }}
+              >
+                <div className="plant-card-content">
+                  <span className="plant-card-emoji">{planta.emoji}</span>
+                  <div className="plant-card-info">
+                    <div className="plant-card-name">{planta.nombre}</div>
+                    <div className="plant-card-cost">
+                      💧 {planta.costo.agua} • ☀️ {planta.costo.sol}
                     </div>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-
-          {/* Botones de acción */}
-          <div className="juego-garden-actions">
-            <button
-              className="juego-btn juego-btn-success"
-              onClick={() => onFinish(calcularPuntuacion(), jardin.length > 5)}
-            >
-              ✅ Guardar Jardín ({calcularPuntuacion()} pts)
-            </button>
-            <button
-              className="juego-btn juego-btn-secondary"
-              onClick={onExit}
-            >
-              ⏸️ Salir
-            </button>
-          </div>
+              </div>
+            );
+          })}
         </div>
+      </div>
+
+      {/* Botones de acción */}
+      <div style={{ display: "flex", gap: "1rem", justifyContent: "center", flexWrap: "wrap" }}>
+        <button
+          className="juego-btn juego-btn-success juego-btn-lg"
+          onClick={() => onFinish(calcularPuntuacion(), jardin.length > 5)}
+        >
+          ✅ Guardar Jardín ({calcularPuntuacion()} pts)
+        </button>
+        <button
+          className="juego-btn juego-btn-secondary"
+          onClick={onExit}
+        >
+          ⏸️ Salir
+        </button>
       </div>
 
       <style>{`

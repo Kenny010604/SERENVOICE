@@ -1,19 +1,19 @@
 // src/hooks/useSessionTimeout.js
-// Hook para manejar timeout de inactividad de sesión
+// Hook para manejar tiempo de espera por inactividad de sesión
 import { useEffect, useCallback, useRef } from 'react';
 import secureStorage from '../utils/secureStorage';
 import secureLogger from '../utils/secureLogger';
 
 /**
- * Hook que implementa timeout de inactividad
- * Auto-logout después de un período de inactividad del usuario
+ * Hook que implementa tiempo de espera por inactividad
+ * Cierre de sesión automático después de un período de inactividad del usuario
  * 
  * @param {Object} options
- * @param {number} options.timeoutMinutes - Minutos de inactividad antes de logout (default: 30)
- * @param {number} options.warningMinutes - Minutos antes de timeout para mostrar advertencia (default: 5)
+ * @param {number} options.timeoutMinutes - Minutos de inactividad antes de cerrar sesión (por defecto: 30)
+ * @param {number} options.warningMinutes - Minutos antes del tiempo de espera para mostrar advertencia (por defecto: 5)
  * @param {Function} options.onTimeout - Callback cuando expira la sesión
- * @param {Function} options.onWarning - Callback cuando se acerca el timeout
- * @param {boolean} options.enabled - Si el timeout está activo (default: true)
+ * @param {Function} options.onWarning - Callback cuando se acerca el tiempo de espera
+ * @param {boolean} options.enabled - Si el tiempo de espera está activo (por defecto: true)
  */
 const useSessionTimeout = ({
   timeoutMinutes = 30,
@@ -30,7 +30,7 @@ const useSessionTimeout = ({
   const timeoutMs = timeoutMinutes * 60 * 1000;
   const warningMs = (timeoutMinutes - warningMinutes) * 60 * 1000;
 
-  // Limpiar timers
+  // Limpiar temporizadores
   const clearTimers = useCallback(() => {
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
@@ -42,19 +42,19 @@ const useSessionTimeout = ({
     }
   }, []);
 
-  // Manejar timeout
+  // Manejar tiempo de espera agotado
   const handleTimeout = useCallback(() => {
     secureLogger.info('Sesión expirada por inactividad');
     secureStorage.clearTokens();
     
-    // Limpiar datos de sesión en localStorage
+    // Limpiar datos de sesión en almacenamiento local
     try {
       localStorage.removeItem('user');
       localStorage.removeItem('roles');
       localStorage.removeItem('userRole');
       localStorage.removeItem('session_id');
     } catch (e) {
-      secureLogger.warn('Error limpiando localStorage:', e);
+      secureLogger.warn('Error limpiando almacenamiento local:', e);
     }
 
     if (onTimeout) {
@@ -66,14 +66,14 @@ const useSessionTimeout = ({
   const handleWarning = useCallback(() => {
     if (!warningShownRef.current) {
       warningShownRef.current = true;
-      secureLogger.debug('Advertencia de timeout de sesión');
+      secureLogger.debug('Advertencia de tiempo de espera de sesión');
       if (onWarning) {
         onWarning(warningMinutes);
       }
     }
   }, [onWarning, warningMinutes]);
 
-  // Resetear timer de inactividad
+  // Reiniciar temporizador de inactividad
   const resetTimer = useCallback(() => {
     if (!enabled || !secureStorage.hasValidToken()) {
       return;
@@ -141,7 +141,7 @@ const useSessionTimeout = ({
     // Iniciar timer
     resetTimer();
 
-    // Cleanup
+    // Limpieza
     return () => {
       clearTimers();
       if (throttleTimer) clearTimeout(throttleTimer);

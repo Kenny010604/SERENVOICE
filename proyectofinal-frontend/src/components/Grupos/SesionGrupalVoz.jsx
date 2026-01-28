@@ -194,7 +194,7 @@ const SesionGrupalVoz = ({
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
   
-  // Cleanup
+  // Limpieza
   useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -238,8 +238,8 @@ const SesionGrupalVoz = ({
       {/* Mensajes */}
       {error && (
         <div style={{
-          background: 'rgba(244, 67, 54, 0.1)',
-          color: '#f44336',
+          background: 'rgba(255, 107, 107, 0.1)',
+          color: '#ff6b6b',
           padding: '1rem',
           borderRadius: '8px',
           marginBottom: '1rem',
@@ -459,7 +459,7 @@ const SesionGrupalVoz = ({
                       height: 120,
                       borderRadius: '50%',
                       background: grabando 
-                        ? 'linear-gradient(135deg, #f44336 0%, #ff5722 100%)'
+                        ? 'linear-gradient(135deg, #ff6b6b 0%, #ff5722 100%)'
                         : 'linear-gradient(135deg, var(--color-primary) 0%, #2196f3 100%)',
                       display: 'flex',
                       alignItems: 'center',
@@ -467,7 +467,7 @@ const SesionGrupalVoz = ({
                       margin: '0 auto 1.5rem',
                       cursor: 'pointer',
                       boxShadow: grabando
-                        ? '0 0 0 8px rgba(244, 67, 54, 0.2), 0 8px 20px rgba(244, 67, 54, 0.3)'
+                        ? '0 0 0 8px rgba(255, 107, 107, 0.2), 0 8px 20px rgba(255, 107, 107, 0.3)'
                         : '0 8px 20px rgba(33, 150, 243, 0.3)',
                       transition: 'all 0.3s ease',
                       animation: grabando ? 'pulse 1.5s infinite' : 'none'
@@ -482,7 +482,7 @@ const SesionGrupalVoz = ({
                   
                   {/* Tiempo o instrucción */}
                   {grabando ? (
-                    <div style={{ fontSize: '2rem', fontWeight: '700', color: '#f44336', marginBottom: '0.5rem' }}>
+                    <div style={{ fontSize: '2rem', fontWeight: '700', color: '#ff6b6b', marginBottom: '0.5rem' }}>
                       {formatTime(tiempoGrabacion)}
                     </div>
                   ) : (

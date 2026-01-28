@@ -1,10 +1,16 @@
 // src/config/api.js
-// Build baseURL from Vite env var. Expect VITE_API_URL without trailing '/api'.
+// En desarrollo, usar rutas relativas para que el proxy de Vite maneje las peticiones
+// En producción, usar la URL completa del backend
+
+const isDevelopment = import.meta.env.DEV;
 const RAW_API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const normalize = (u) => u.replace(/\/+$/, "");
-const API_BASE = `${normalize(RAW_API_URL)}/api`;
 
-// Google OAuth Client ID
+// En desarrollo usamos rutas relativas (/api) para que Vite proxy las peticiones
+// Esto evita problemas de CORS y redirecciones HTTPS del navegador
+const API_BASE = isDevelopment ? "/api" : `${normalize(RAW_API_URL)}/api`;
+
+// ID de Cliente de Google OAuth
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
 // NOTA: No loguear el client ID en producción por seguridad
@@ -33,7 +39,7 @@ const api = {
       delete: (id) => `/usuarios/${id}`,
       statistics: "/usuarios/statistics",
     },
-    // alias in English for existing code that references api.endpoints.users
+    // alias en inglés para código existente que referencia api.endpoints.users
     users: {
       list: "/usuarios",
       me: "/usuarios/me",

@@ -70,7 +70,7 @@ const Historial = () => {
     const estados = {
       completado: { color: "#4caf50", text: "Completado" },
       pendiente: { color: "#ff9800", text: "Pendiente" },
-      error: { color: "#f44336", text: "Error" }
+      error: { color: "#ff6b6b", text: "Error" }
     };
     const info = estados[estado?.toLowerCase()] || { color: "#9e9e9e", text: estado || "Desconocido" };
     return (
@@ -89,7 +89,7 @@ const Historial = () => {
 
   const getClasificacionColor = (clasificacion) => {
     const colores = {
-      "muy alto": "#d32f2f",
+      "muy alto": "#ff6b6b",
       "alto": "#f57c00",
       "moderado": "#fbc02d",
       "bajo": "#7cb342",
@@ -134,8 +134,8 @@ const Historial = () => {
 
           {error && (
             <div style={{
-              background: "rgba(244, 67, 54, 0.1)",
-              color: "#f44336",
+              background: "rgba(255, 107, 107, 0.1)",
+              color: "#ff6b6b",
               padding: "1rem",
               borderRadius: "8px",
               marginBottom: "1rem"

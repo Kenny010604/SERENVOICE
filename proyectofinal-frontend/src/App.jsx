@@ -56,7 +56,9 @@ import DetalleGrupo from "./Pages/PaginasUsuarios/DetalleGrupo.jsx";
 import GrupoForm from "./Pages/PaginasUsuarios/GrupoForm.jsx";
 import Miembros from "./Pages/PaginasUsuarios/Miembros.jsx";
 import ActividadesGrupo from "./Pages/PaginasUsuarios/ActividadesGrupo.jsx";
+import ActividadDetalle from "./Pages/PaginasUsuarios/ActividadDetalle.jsx";
 import ReportesUsuarioPage from "./Pages/PaginasUsuarios/Reportes.jsx";
+import Invitaciones from "./Pages/PaginasUsuarios/Invitaciones.jsx";
 
 // Layout
 import LayoutUsuario from "./layouts/LayoutUsuario.jsx";
@@ -326,6 +328,19 @@ function App() {
 						/>
 
 						<Route
+							path="/invitaciones"
+							element={
+								<ProtectedRoute requiredRole="usuario">
+									<PageWithTitle title="Invitaciones">
+										<LayoutUsuario>
+											<Invitaciones />
+										</LayoutUsuario>
+									</PageWithTitle>
+								</ProtectedRoute>
+							}
+						/>
+
+						<Route
 							path="/buscar-grupos"
 							element={
 								<ProtectedRoute requiredRole="usuario">
@@ -410,6 +425,19 @@ function App() {
 									<PageWithTitle title="Actividades del Grupo">
 										<LayoutUsuario>
 											<ActividadesGrupo />
+										</LayoutUsuario>
+									</PageWithTitle>
+								</ProtectedRoute>
+							}
+						/>
+
+						<Route
+							path="/grupos/:grupoId/actividad/:actividadId"
+							element={
+								<ProtectedRoute requiredRole="usuario">
+									<PageWithTitle title="Actividad">
+										<LayoutUsuario>
+											<ActividadDetalle />
 										</LayoutUsuario>
 									</PageWithTitle>
 								</ProtectedRoute>

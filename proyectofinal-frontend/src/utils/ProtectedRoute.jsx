@@ -9,19 +9,19 @@ const ProtectedRoute = ({ children, requiredRole }) => {
   const { user, loading } = useContext(AuthContext);
   
   useEffect(() => {
-    logger.debug("[DEBUG] ProtectedRoute montado, verificando usuario...");
+    logger.debug("[DEPURACIÓN] ProtectedRoute montado, verificando usuario...");
   }, []);
   
   const hasToken = secureStorage.hasValidToken();
   
-  logger.debug("[DEBUG] Loading:", loading);
-  logger.debug("[DEBUG] Usuario obtenido:", user);
-  logger.debug("[DEBUG] Token válido:", hasToken);
-  logger.debug("[DEBUG] Rol requerido:", requiredRole, ", usuario tiene:", user?.role);
+  logger.debug("[DEPURACIÓN] Cargando:", loading);
+  logger.debug("[DEPURACIÓN] Usuario obtenido:", user);
+  logger.debug("[DEPURACIÓN] Token válido:", hasToken);
+  logger.debug("[DEPURACIÓN] Rol requerido:", requiredRole, ", usuario tiene:", user?.role);
 
   // ESPERAR a que AuthContext termine de cargar
   if (loading) {
-    logger.debug("[DEBUG] AuthContext cargando... esperando");
+    logger.debug("[DEPURACIÓN] AuthContext cargando... esperando");
     return <div style={{
       display: 'flex',
       justifyContent: 'center',
@@ -33,7 +33,7 @@ const ProtectedRoute = ({ children, requiredRole }) => {
 
   // Verificar DESPUÉS de que cargue si hay token válido
   if (!hasToken || !user) {
-    logger.debug("[DEBUG] Sin token o sin usuario → redirigiendo a /login");
+    logger.debug("[DEPURACIÓN] Sin token o sin usuario → redirigiendo a /login");
     return <Navigate to="/login" replace />;
   }
 
@@ -41,7 +41,7 @@ const ProtectedRoute = ({ children, requiredRole }) => {
     const userRole = (user.role || '').toString().toLowerCase();
     const reqRole = (requiredRole || '').toString().toLowerCase();
     if (userRole !== reqRole) {
-      logger.debug(`[DEBUG] Rol incorrecto → redirigiendo a /`);
+      logger.debug(`[DEPURACIÓN] Rol incorrecto → redirigiendo a /`);
       return <Navigate to="/" replace />;
     }
   }

@@ -7,6 +7,7 @@ from models.grupo_miembro import GrupoMiembro
 from models.actividad_grupo import ActividadGrupo, ParticipacionActividad
 from models.usuario import Usuario
 from models.rol_usuario import RolUsuario
+from models.invitacion_grupo import InvitacionGrupo
 from datetime import datetime
 
 bp = Blueprint('grupos', __name__, url_prefix='/api/grupos')
@@ -90,7 +91,8 @@ def create_group():
             descripcion=descripcion,
             tipo_grupo=data.get('tipo_grupo', 'apoyo'),
             privacidad=data.get('privacidad', 'privado'),
-            max_participantes=data.get('max_participantes')
+            max_participantes=data.get('max_participantes'),
+            codigo_acceso=data.get('codigo_acceso')  # Pasar código si el usuario lo proporciona
         )
         
         # Si el método devolvió un dict con metadata, extraer el id
@@ -209,6 +211,7 @@ def delete_group(id_grupo):
 @jwt_required()
 def join_group_by_id(id_grupo):
     """Unirse a un grupo público por ID"""
+    from models.notificacion import Notificacion
     try:
         identity = get_jwt_identity()
         try:
@@ -242,6 +245,45 @@ def join_group_by_id(id_grupo):
         
         # Agregar miembro
         GrupoMiembro.add_member(id_grupo, current_user_id)
+        
+        # Notificar al facilitador/dueño cuando alguien se une a grupo público
+        id_facilitador = grupo.get('id_facilitador')
+        if id_facilitador and id_facilitador != current_user_id:
+            # Obtener info del usuario que se unió
+            usuario_nuevo = Usuario.get_by_id(current_user_id)
+            nombre_usuario = 'Un usuario'
+            if usuario_nuevo:
+                nombre_usuario = f"{usuario_nuevo.get('nombre', '')} {usuario_nuevo.get('apellido', '')}".strip() or 'Un usuario'
+            
+            nombre_grupo = grupo.get('nombre_grupo') or grupo.get('nombre') or 'tu grupo'
+            
+            Notificacion.create(
+                id_usuario=id_facilitador,
+                tipo_notificacion='grupo',
+                titulo='Nuevo miembro en tu grupo',
+                mensaje=f'{nombre_usuario} se ha unido al grupo "{nombre_grupo}".',
+                icono='fa-user-plus',
+                url_accion=f'/grupos/{id_grupo}',
+                id_referencia=id_grupo,
+                tipo_referencia='grupo',
+                prioridad='media'
+            )
+            
+            # También notificar a co-facilitadores
+            miembros = GrupoMiembro.get_group_members(id_grupo)
+            for m in miembros:
+                if m.get('rol_grupo') == 'co_facilitador' and m.get('id_usuario') != current_user_id:
+                    Notificacion.create(
+                        id_usuario=m.get('id_usuario'),
+                        tipo_notificacion='grupo',
+                        titulo='Nuevo miembro en el grupo',
+                        mensaje=f'{nombre_usuario} se ha unido al grupo "{nombre_grupo}".',
+                        icono='fa-user-plus',
+                        url_accion=f'/grupos/{id_grupo}',
+                        id_referencia=id_grupo,
+                        tipo_referencia='grupo',
+                        prioridad='baja'
+                    )
         
         return jsonify({
             'success': True,
@@ -312,7 +354,7 @@ def get_my_groups():
 @bp.route('/<int:id_grupo>/miembros', methods=['GET'])
 @jwt_required()
 def get_group_members(id_grupo):
-    """Obtener miembros de un grupo"""
+    """Obtener miembros de un grupo con su estado de invitación"""
     try:
         identity = get_jwt_identity()
         try:
@@ -327,16 +369,47 @@ def get_group_members(id_grupo):
             return jsonify({'error': 'No tienes acceso a este grupo'}), 403
         
         miembros = GrupoMiembro.get_group_members(id_grupo)
+        
+        # Si es facilitador/co_facilitador o admin, agregar invitaciones pendientes
+        es_facilitador = miembro and miembro.get('rol_grupo') in ['facilitador', 'co_facilitador']
+        if es_facilitador or is_admin:
+            invitaciones = InvitacionGrupo.get_invitaciones_enviadas_grupo(id_grupo)
+            # Marcar cada miembro con su estado de invitación
+            for m in miembros:
+                m['estado_invitacion'] = 'aceptada'  # Ya son miembros activos
+            
+            # Agregar invitaciones pendientes/rechazadas como pseudo-miembros
+            for inv in invitaciones:
+                if inv.get('estado') in ['pendiente', 'rechazada']:
+                    miembros.append({
+                        'id_usuario': inv.get('id_usuario_invitado'),
+                        'nombre': inv.get('invitado_nombre'),
+                        'apellido': inv.get('invitado_apellido'),
+                        'correo': inv.get('invitado_correo'),
+                        'foto_perfil': inv.get('invitado_foto'),
+                        'rol_grupo': inv.get('rol_propuesto', 'participante'),
+                        'estado': inv.get('estado'),
+                        'estado_invitacion': inv.get('estado'),
+                        'fecha_invitacion': inv.get('fecha_invitacion'),
+                        'id_invitacion': inv.get('id_invitacion'),
+                        'es_invitacion': True  # Flag para distinguir en frontend
+                    })
+        
         return jsonify(miembros), 200
         
     except Exception as e:
+        tb = traceback.format_exc()
+        print("[GRUPOS] Error en get_group_members:\n", tb)
         return jsonify({'error': str(e)}), 500
 
 
 @bp.route('/<int:id_grupo>/miembros', methods=['POST'])
 @jwt_required()
 def add_group_member(id_grupo):
-    """Agregar un miembro al grupo (por usuario existente). Acepta payload con 'usuario_id' o 'correo'."""
+    """
+    Invitar un usuario al grupo (envía invitación en lugar de agregar directamente).
+    Acepta payload con 'usuario_id' o 'correo', y opcionalmente 'mensaje' y 'rol_propuesto'.
+    """
     try:
         data = request.get_json() or {}
         identity = get_jwt_identity()
@@ -350,10 +423,10 @@ def add_group_member(id_grupo):
         if not grupo:
             return jsonify({'error': 'Grupo no encontrado'}), 404
 
-        # Verificar permisos: solo facilitador o co_facilitador pueden agregar
+        # Verificar permisos: solo facilitador o co_facilitador pueden invitar
         miembro_actual = GrupoMiembro.is_member(id_grupo, current_user_id)
         if not miembro_actual or miembro_actual.get('rol_grupo') not in ['facilitador', 'co_facilitador']:
-            return jsonify({'error': 'No tienes permiso para agregar miembros'}), 403
+            return jsonify({'error': 'No tienes permiso para invitar miembros'}), 403
 
         usuario_id = data.get('usuario_id') or data.get('id')
         if not usuario_id and data.get('correo'):
@@ -364,16 +437,39 @@ def add_group_member(id_grupo):
         if not usuario_id:
             return jsonify({'error': 'Se requiere usuario_id o correo del usuario existente'}), 400
 
-        # Evitar duplicados
+        # Evitar invitar a alguien que ya es miembro
         if GrupoMiembro.is_member(id_grupo, usuario_id):
             return jsonify({'error': 'El usuario ya es miembro del grupo'}), 400
 
-        GrupoMiembro.add_member(id_grupo, usuario_id)
-        return jsonify({'message': 'Miembro agregado exitosamente'}), 201
+        # Verificar si ya tiene una invitación pendiente
+        invitacion_existente = InvitacionGrupo.tiene_invitacion_pendiente(id_grupo, usuario_id)
+        if invitacion_existente:
+            return jsonify({'error': 'El usuario ya tiene una invitación pendiente para este grupo'}), 400
+
+        # Crear la invitación
+        mensaje = data.get('mensaje')
+        rol_propuesto = data.get('rol_propuesto', 'participante')
+        
+        id_invitacion = InvitacionGrupo.crear_invitacion(
+            id_grupo=id_grupo,
+            id_usuario_invitado=usuario_id,
+            id_usuario_invita=current_user_id,
+            mensaje=mensaje,
+            rol_propuesto=rol_propuesto
+        )
+        
+        if not id_invitacion:
+            return jsonify({'error': 'Error al crear la invitación'}), 500
+
+        return jsonify({
+            'success': True,
+            'message': 'Invitación enviada exitosamente',
+            'id_invitacion': id_invitacion
+        }), 201
 
     except Exception as e:
         tb = traceback.format_exc()
-        print('[GRUPOS] Error en add_group_member:\n', tb)
+        print('[GRUPOS] Error en add_group_member (invitar):\n', tb)
         return jsonify({'error': str(e), 'trace': tb}), 500
 
 
@@ -605,6 +701,41 @@ def get_group_activities(id_grupo):
         return jsonify({'error': str(e)}), 500
 
 
+@bp.route('/<int:id_grupo>/actividades/<int:id_actividad>', methods=['DELETE'])
+@jwt_required()
+def delete_activity_by_group(id_grupo, id_actividad):
+    """Eliminar una actividad del grupo (ruta con id_grupo)"""
+    try:
+        identity = get_jwt_identity()
+        try:
+            current_user_id = int(identity)
+        except Exception:
+            current_user_id = identity.get('id_usuario') if isinstance(identity, dict) else identity
+        
+        # Verificar que la actividad existe y pertenece al grupo
+        actividad = ActividadGrupo.get_by_id(id_actividad)
+        if not actividad:
+            return jsonify({'error': 'Actividad no encontrada'}), 404
+        
+        if actividad['id_grupo'] != id_grupo:
+            return jsonify({'error': 'La actividad no pertenece a este grupo'}), 400
+        
+        # Verificar que sea facilitador del grupo o admin
+        grupo = Grupo.get_by_id(id_grupo)
+        if not grupo:
+            return jsonify({'error': 'Grupo no encontrado'}), 404
+        
+        is_admin = RolUsuario.has_role(current_user_id, 'admin')
+        if grupo['id_facilitador'] != current_user_id and not is_admin:
+            return jsonify({'error': 'Solo el facilitador o admin puede eliminar actividades'}), 403
+        
+        ActividadGrupo.delete(id_actividad)
+        return jsonify({'message': 'Actividad eliminada exitosamente'}), 200
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
 @bp.route('/actividades/<int:id_actividad>', methods=['DELETE'])
 @jwt_required()
 def delete_activity(id_actividad):
@@ -754,6 +885,230 @@ def complete_participation(id_participacion):
         )
         
         return jsonify({'message': 'Participación completada exitosamente'}), 200
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+# ============================================================
+# INVITACIONES A GRUPOS
+# ============================================================
+
+@bp.route('/invitaciones', methods=['GET'])
+@jwt_required()
+def get_my_invitations():
+    """Obtener invitaciones pendientes del usuario actual"""
+    try:
+        identity = get_jwt_identity()
+        try:
+            current_user_id = int(identity)
+        except Exception:
+            current_user_id = identity.get('id_usuario') if isinstance(identity, dict) else identity
+        
+        invitaciones = InvitacionGrupo.get_invitaciones_pendientes_usuario(current_user_id)
+        count = InvitacionGrupo.contar_invitaciones_pendientes(current_user_id)
+        
+        return jsonify({
+            'success': True,
+            'data': invitaciones,
+            'count': count
+        }), 200
+        
+    except Exception as e:
+        tb = traceback.format_exc()
+        print('[GRUPOS] Error en get_my_invitations:\n', tb)
+        return jsonify({'error': str(e)}), 500
+
+
+@bp.route('/invitaciones/historial', methods=['GET'])
+@jwt_required()
+def get_invitation_history():
+    """Obtener historial de invitaciones del usuario"""
+    try:
+        identity = get_jwt_identity()
+        try:
+            current_user_id = int(identity)
+        except Exception:
+            current_user_id = identity.get('id_usuario') if isinstance(identity, dict) else identity
+        
+        limit = request.args.get('limit', 50, type=int)
+        historial = InvitacionGrupo.get_historial_usuario(current_user_id, limit)
+        
+        return jsonify({
+            'success': True,
+            'data': historial
+        }), 200
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@bp.route('/invitaciones/<int:id_invitacion>', methods=['GET'])
+@jwt_required()
+def get_invitation_detail(id_invitacion):
+    """Obtener detalle de una invitación"""
+    try:
+        identity = get_jwt_identity()
+        try:
+            current_user_id = int(identity)
+        except Exception:
+            current_user_id = identity.get('id_usuario') if isinstance(identity, dict) else identity
+        
+        invitacion = InvitacionGrupo.get_by_id(id_invitacion)
+        
+        if not invitacion:
+            return jsonify({'error': 'Invitación no encontrada'}), 404
+        
+        # Verificar que sea el invitado o el invitador
+        if invitacion['id_usuario_invitado'] != current_user_id and invitacion['id_usuario_invita'] != current_user_id:
+            return jsonify({'error': 'No tienes acceso a esta invitación'}), 403
+        
+        return jsonify({
+            'success': True,
+            'data': invitacion
+        }), 200
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@bp.route('/invitaciones/<int:id_invitacion>/aceptar', methods=['POST'])
+@jwt_required()
+def accept_invitation(id_invitacion):
+    """Aceptar una invitación a un grupo"""
+    try:
+        identity = get_jwt_identity()
+        try:
+            current_user_id = int(identity)
+        except Exception:
+            current_user_id = identity.get('id_usuario') if isinstance(identity, dict) else identity
+        
+        # Verificar que la invitación existe y es para este usuario
+        invitacion = InvitacionGrupo.get_by_id(id_invitacion)
+        if not invitacion:
+            return jsonify({'error': 'Invitación no encontrada'}), 404
+        
+        if invitacion['id_usuario_invitado'] != current_user_id:
+            return jsonify({'error': 'Esta invitación no es para ti'}), 403
+        
+        if invitacion['estado'] != 'pendiente':
+            return jsonify({'error': f'La invitación ya fue {invitacion["estado"]}'}), 400
+        
+        # Aceptar la invitación
+        result = InvitacionGrupo.aceptar_invitacion(id_invitacion, current_user_id)
+        
+        if result['success']:
+            return jsonify({
+                'success': True,
+                'message': '¡Te has unido al grupo exitosamente!',
+                'id_grupo': invitacion['id_grupo']
+            }), 200
+        else:
+            return jsonify({'error': result.get('error', 'Error al aceptar invitación')}), 400
+        
+    except Exception as e:
+        tb = traceback.format_exc()
+        print('[GRUPOS] Error en accept_invitation:\n', tb)
+        return jsonify({'error': str(e)}), 500
+
+
+@bp.route('/invitaciones/<int:id_invitacion>/rechazar', methods=['POST'])
+@jwt_required()
+def reject_invitation(id_invitacion):
+    """Rechazar una invitación a un grupo"""
+    try:
+        identity = get_jwt_identity()
+        try:
+            current_user_id = int(identity)
+        except Exception:
+            current_user_id = identity.get('id_usuario') if isinstance(identity, dict) else identity
+        
+        # Verificar que la invitación existe y es para este usuario
+        invitacion = InvitacionGrupo.get_by_id(id_invitacion)
+        if not invitacion:
+            return jsonify({'error': 'Invitación no encontrada'}), 404
+        
+        if invitacion['id_usuario_invitado'] != current_user_id:
+            return jsonify({'error': 'Esta invitación no es para ti'}), 403
+        
+        if invitacion['estado'] != 'pendiente':
+            return jsonify({'error': f'La invitación ya fue {invitacion["estado"]}'}), 400
+        
+        # Rechazar la invitación
+        result = InvitacionGrupo.rechazar_invitacion(id_invitacion, current_user_id)
+        
+        if result['success']:
+            return jsonify({
+                'success': True,
+                'message': 'Invitación rechazada'
+            }), 200
+        else:
+            return jsonify({'error': result.get('error', 'Error al rechazar invitación')}), 400
+        
+    except Exception as e:
+        tb = traceback.format_exc()
+        print('[GRUPOS] Error en reject_invitation:\n', tb)
+        return jsonify({'error': str(e)}), 500
+
+
+@bp.route('/invitaciones/<int:id_invitacion>/cancelar', methods=['DELETE'])
+@jwt_required()
+def cancel_invitation(id_invitacion):
+    """Cancelar una invitación enviada (solo invitador o facilitador)"""
+    try:
+        identity = get_jwt_identity()
+        try:
+            current_user_id = int(identity)
+        except Exception:
+            current_user_id = identity.get('id_usuario') if isinstance(identity, dict) else identity
+        
+        invitacion = InvitacionGrupo.get_by_id(id_invitacion)
+        if not invitacion:
+            return jsonify({'error': 'Invitación no encontrada'}), 404
+        
+        if invitacion['estado'] != 'pendiente':
+            return jsonify({'error': f'La invitación ya fue {invitacion["estado"]}'}), 400
+        
+        success = InvitacionGrupo.cancelar_invitacion(id_invitacion, current_user_id)
+        
+        if success:
+            return jsonify({
+                'success': True,
+                'message': 'Invitación cancelada'
+            }), 200
+        else:
+            return jsonify({'error': 'No tienes permiso para cancelar esta invitación'}), 403
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+
+@bp.route('/<int:id_grupo>/invitaciones', methods=['GET'])
+@jwt_required()
+def get_group_invitations(id_grupo):
+    """Obtener invitaciones enviadas por un grupo (solo facilitador)"""
+    try:
+        identity = get_jwt_identity()
+        try:
+            current_user_id = int(identity)
+        except Exception:
+            current_user_id = identity.get('id_usuario') if isinstance(identity, dict) else identity
+        
+        # Verificar permisos
+        grupo = Grupo.get_by_id(id_grupo)
+        if not grupo:
+            return jsonify({'error': 'Grupo no encontrado'}), 404
+        
+        miembro = GrupoMiembro.is_member(id_grupo, current_user_id)
+        if not miembro or miembro.get('rol_grupo') not in ['facilitador', 'co_facilitador']:
+            return jsonify({'error': 'No tienes permiso para ver las invitaciones'}), 403
+        
+        estado = request.args.get('estado')  # pendiente, aceptada, rechazada, etc.
+        invitaciones = InvitacionGrupo.get_invitaciones_enviadas_grupo(id_grupo, estado)
+        
+        return jsonify({
+            'success': True,
+            'data': invitaciones
+        }), 200
         
     except Exception as e:
         return jsonify({'error': str(e)}), 500

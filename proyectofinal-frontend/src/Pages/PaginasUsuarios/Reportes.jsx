@@ -13,7 +13,7 @@ import '../../global.css';
 const emotionColors = {
   feliz: '#4CAF50',
   triste: '#2196F3',
-  enojado: '#F44336',
+  enojado: '#ff6b6b',
   asustado: '#9C27B0',
   sorprendido: '#FF9800',
   neutral: '#607D8B',
@@ -21,7 +21,7 @@ const emotionColors = {
   estres: '#FF5722',
   felicidad: '#4CAF50',
   tristeza: '#2196F3',
-  enojo: '#F44336',
+  enojo: '#ff6b6b',
   miedo: '#9C27B0',
   sorpresa: '#FF9800',
   asco: '#795548',
@@ -34,7 +34,7 @@ const classificationColors = {
   leve: '#8BC34A',
   moderado: '#FFC107',
   alto: '#FF9800',
-  muy_alto: '#F44336',
+  muy_alto: '#ff6b6b',
 };
 
 // Días de la semana
@@ -194,7 +194,7 @@ export default function Reportes() {
     return (
       <PageCard size="md">
         <div style={{ textAlign: 'center', padding: '3rem 1rem' }}>
-          <FaChartBar size={64} style={{ color: '#f44336', opacity: 0.5, marginBottom: '1rem' }} />
+          <FaChartBar size={64} style={{ color: '#ff6b6b', opacity: 0.5, marginBottom: '1rem' }} />
           <h2 style={{ color: 'var(--color-text-main)', marginBottom: '0.5rem' }}>Error al cargar el reporte</h2>
           <p style={{ color: 'var(--color-text-secondary)', marginBottom: '1.5rem' }}>{error}</p>
           <button onClick={cargarReporte} className="auth-button">
@@ -334,7 +334,7 @@ export default function Reportes() {
                 border: '1px solid var(--color-shadow)',
                 textAlign: 'center'
               }}>
-                <FaBell size={32} color="#F44336" style={{ marginBottom: '0.5rem' }} />
+                <FaBell size={32} color="#ff6b6b" style={{ marginBottom: '0.5rem' }} />
                 <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--color-text-main)' }}>
                   {reporte.alertas.total}
                 </div>

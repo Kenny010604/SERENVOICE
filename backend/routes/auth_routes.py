@@ -23,18 +23,18 @@ bp = Blueprint('auth', __name__, url_prefix='/api/auth')
 def proxy_image():
     url = request.args.get('url')
     if not url:
-        return jsonify({'error': 'Missing url parameter'}), 400
+        return jsonify({'error': 'Falta el parámetro url'}), 400
 
     # Seguridad: permitir solo dominios conocidos (Google user content)
     allowed_hosts = ['googleusercontent.com', 'lh3.googleusercontent.com']
     try:
         lower = url.lower()
     except Exception:
-        return jsonify({'error': 'Invalid url'}), 400
+        return jsonify({'error': 'URL inválida'}), 400
 
     if not any(h in lower for h in allowed_hosts):
         secure_log.warning("Intento de proxy a host no permitido", data={"url": url[:100]})
-        return jsonify({'error': 'Host not allowed'}), 403
+        return jsonify({'error': 'Host no permitido'}), 403
 
     # Fetch the image using urllib to avoid adding external deps
     try:
@@ -46,7 +46,7 @@ def proxy_image():
             return Response(data, mimetype=content_type)
     except Exception as e:
         secure_log.error("Error en proxy de imagen", data={"error": str(e)})
-        return jsonify({'error': 'Failed to fetch image'}), 502
+        return jsonify({'error': 'Error al obtener la imagen'}), 502
 
 
 # ======================================================
@@ -70,11 +70,11 @@ def register():
             fecha_nacimiento = request.form.get('fecha_nacimiento')
             usa_medicamentos = request.form.get('usa_medicamentos', 'false').lower() == 'true'
             foto_perfil_file = request.files.get('foto_perfil')
-            print(f"[DEBUG] request.files: {request.files}")
+            print(f"[DEPURACIÓN] request.files: {request.files}")
             if foto_perfil_file:
-                print(f"[DEBUG] foto_perfil_file.filename: {foto_perfil_file.filename}")
+                print(f"[DEPURACIÓN] foto_perfil_file.filename: {foto_perfil_file.filename}")
             else:
-                print("[DEBUG] No se recibió foto_perfil_file")
+                print("[DEPURACIÓN] No se recibió foto_perfil_file")
         else:
             # Datos JSON (sin foto)
             data = request.get_json()
@@ -317,9 +317,9 @@ def update_profile():
                 if os.path.exists(old_path):
                     try:
                         os.remove(old_path)
-                        print(f"[UPDATE] Foto anterior eliminada: {old_path}")
+                        print(f"[ACTUALIZAR] Foto anterior eliminada: {old_path}")
                     except Exception as e:
-                        print(f"[UPDATE ERROR] No se pudo eliminar foto: {e}")
+                        print(f"[ACTUALIZAR ERROR] No se pudo eliminar foto: {e}")
             foto_perfil_path = None
             actualizar_foto = True
             
@@ -342,9 +342,9 @@ def update_profile():
                     if os.path.exists(old_path):
                         try:
                             os.remove(old_path)
-                            print(f"[UPDATE] Foto anterior eliminada: {old_path}")
+                            print(f"[ACTUALIZAR] Foto anterior eliminada: {old_path}")
                         except Exception as e:
-                            print(f"[UPDATE ERROR] No se pudo eliminar foto anterior: {e}")
+                            print(f"[ACTUALIZAR ERROR] No se pudo eliminar foto anterior: {e}")
                 
                 # Generar nombre único para el archivo
                 unique_filename = f"{uuid.uuid4().hex}.{extension}"
@@ -360,9 +360,9 @@ def update_profile():
                 # Guardar ruta relativa para la BD
                 foto_perfil_path = f"/uploads/perfiles/{unique_filename}"
                 actualizar_foto = True
-                print(f"[UPDATE] Nueva foto de perfil guardada: {foto_perfil_path}")
+                print(f"[ACTUALIZAR] Nueva foto de perfil guardada: {foto_perfil_path}")
             else:
-                print(f"[UPDATE] Extensión de archivo no permitida: {extension}")
+                print(f"[ACTUALIZAR] Extensión de archivo no permitida: {extension}")
 
         # ============================================================
         # 🔵 ACTUALIZAR PERFIL
@@ -453,10 +453,10 @@ def update_profile():
 
 
 # ======================================================
-# 🟩 LOGIN
+# 🟩 INICIO DE SESIÓN
 # ======================================================
 @bp.route('/login', methods=['POST'])
-@limiter.limit("20 per minute, 100 per hour")  # Rate limit más permisivo para desarrollo
+@limiter.limit("20 per minute, 100 per hour")  # Límite de tasa más permisivo para desarrollo
 def login():
     client_ip = request.remote_addr
     user_agent = request.headers.get('User-Agent', '')

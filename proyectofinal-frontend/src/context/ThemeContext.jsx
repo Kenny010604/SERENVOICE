@@ -6,20 +6,20 @@ export function ThemeProvider({ children }) {
   const [isDark, setIsDark] = useState(false);
   const [isReady, setIsReady] = useState(false);
 
-  // Initialize theme on mount from localStorage
+  // Inicializar tema al montar desde localStorage
   useEffect(() => {
     const stored = getTheme();
     if (stored) {
       setIsDark(stored === "dark");
     } else {
-      // No stored value: use system preference
+      // Sin valor almacenado: usar preferencia del sistema
       const prefersDark =
         window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
       setIsDark(prefersDark);
     }
     setIsReady(true);
 
-    // Listen for storage changes (e.g., from another tab)
+    // Escuchar cambios en storage (ej: desde otra pestaña)
     const handleStorageChange = () => {
       const updated = getTheme();
       if (updated) {
@@ -30,7 +30,7 @@ export function ThemeProvider({ children }) {
     return () => window.removeEventListener("storage", handleStorageChange);
   }, []);
 
-  // Persist theme whenever isDark changes
+  // Persistir tema cuando isDark cambia
   useEffect(() => {
     if (isReady) {
       setTheme(isDark ? "dark" : "light");

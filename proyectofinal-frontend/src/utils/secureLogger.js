@@ -1,5 +1,5 @@
 // src/utils/secureLogger.js
-// Logger seguro que sanitiza datos sensibles antes de mostrarlos
+// Registrador seguro que sanitiza datos sensibles antes de mostrarlos
 // Previene exposición accidental de tokens, contraseñas, emails, etc.
 
 const isDev = Boolean(import.meta.env && import.meta.env.DEV);
@@ -7,9 +7,9 @@ const isProduction = import.meta.env.PROD || false;
 
 // Patrones de datos sensibles a sanitizar
 const SENSITIVE_PATTERNS = {
-  // JWT tokens
+  // Tokens JWT
   jwt: /eyJ[A-Za-z0-9_-]*\.eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*/g,
-  // Bearer tokens
+  // Tokens Bearer
   bearer: /Bearer\s+[A-Za-z0-9_-]+/gi,
   // Emails (parcialmente ocultos)
   email: /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g,
@@ -19,13 +19,13 @@ const SENSITIVE_PATTERNS = {
   tokenField: /"(token|access_token|refresh_token|api_key|apikey)":\s*"[^"]*"/gi,
   // Números de tarjeta (básico)
   creditCard: /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g,
-  // Google/OAuth tokens
+  // Tokens de Google/OAuth
   oauthToken: /ya29\.[A-Za-z0-9_-]+/g,
-  // Session IDs largos
+  // IDs de sesión largos
   sessionId: /session_id["']?\s*[:=]\s*["']?[a-zA-Z0-9-]{20,}/gi,
 };
 
-// Campos sensibles que no deben loguearse
+// Campos sensibles que no deben registrarse
 const SENSITIVE_FIELDS = new Set([
   'password', 'contrasena', 'contraseña', 'pass', 'pwd',
   'token', 'access_token', 'refresh_token', 'accessToken', 'refreshToken',

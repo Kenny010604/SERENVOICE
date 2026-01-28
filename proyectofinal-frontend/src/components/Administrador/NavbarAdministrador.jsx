@@ -74,7 +74,7 @@ const NavbarAdministrador = ({ adminData = {}, onMenuToggle, isMobileMenuOpen })
     logger.debug('[NAVBAR ADMIN] foto_perfil:', currentUser?.foto_perfil);
   }, [currentUser]);
 
-  // use shared makeFotoUrlWithProxy util
+  // usar utilidad compartida makeFotoUrlWithProxy
 
   return (
     <nav className="navbar admin-navbar">

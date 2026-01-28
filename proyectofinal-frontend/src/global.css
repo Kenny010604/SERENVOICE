@@ -23,7 +23,7 @@
   --color-panel: rgba(255, 255, 255, 0.7);
   --color-panel-solid: #ffffff;
   --color-shadow: rgba(0, 0, 0, 0.1);
-  --color-error: #ff3333;
+  --color-error: #ff6b6b;
   --nav-item-hover-bg: rgba(90, 208, 210, 0.15);
 }
 
@@ -481,7 +481,7 @@ main {
 .admin-logout:hover,
 .user-logout:hover {
   background: rgba(255, 107, 107, 0.1) !important;
-  color: #d32f2f !important;
+  color: #ff5252 !important;
 }
 
 .user-menu-button:hover,

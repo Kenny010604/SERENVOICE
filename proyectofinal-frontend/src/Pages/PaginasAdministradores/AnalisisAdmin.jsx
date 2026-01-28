@@ -93,7 +93,7 @@ const AnalisisAdmin = () => {
       neutral: { icon: <FaMeh />, color: "#9e9e9e" },
       tristeza: { icon: <FaFrown />, color: "#2196f3" },
       ansiedad: { icon: <FaExclamationTriangle />, color: "#ff9800" },
-      estres: { icon: <FaAngry />, color: "#f44336" },
+      estres: { icon: <FaAngry />, color: "#ff6b6b" },
       miedo: { icon: <FaFrown />, color: "#9c27b0" },
       enojo: { icon: <FaAngry />, color: "#e91e63" },
       sorpresa: { icon: <FaSmile />, color: "#00bcd4" }
@@ -102,7 +102,7 @@ const AnalisisAdmin = () => {
   };
 
   const getNivelColor = (valor) => {
-    if (valor >= 0.7) return "#f44336";
+    if (valor >= 0.7) return "#ff6b6b";
     if (valor >= 0.5) return "#ff9800";
     if (valor >= 0.3) return "#ffc107";
     return "#4caf50";

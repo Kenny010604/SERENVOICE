@@ -97,7 +97,7 @@ const Dashboard = () => {
     const colorMap = {
       felicidad: "#4CAF50",
       tristeza: "#2196F3",
-      enojo: "#f44336",
+      enojo: "#ff6b6b",
       neutral: "#9e9e9e",
       estres: "#ff9800",
       ansiedad: "#9c27b0"

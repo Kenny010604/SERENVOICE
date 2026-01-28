@@ -143,7 +143,7 @@ const SesionesJuego = () => {
       case 'alta': return '#4caf50';
       case 'media': return '#ff9800';
       case 'baja': return '#ffc107';
-      case 'ninguna': return '#f44336';
+      case 'ninguna': return '#ff6b6b';
       default: return '#9e9e9e';
     }
   };
@@ -157,7 +157,7 @@ const SesionesJuego = () => {
     const cambio = despues - antes;
 
     if (cambio > 0) return { texto: "Mejoró", color: "#4caf50", cambio: `+${cambio}` };
-    if (cambio < 0) return { texto: "Empeoró", color: "#f44336", cambio };
+    if (cambio < 0) return { texto: "Empeoró", color: "#ff6b6b", cambio };
     return { texto: "Sin cambio", color: "#9e9e9e", cambio: "0" };
   };
 
@@ -333,7 +333,7 @@ const SesionesJuego = () => {
                                 <div style={{ fontWeight: "bold", textTransform: "capitalize" }}>{sesion.estado_despues?.replace('_', ' ')}</div>
                               </div>
                               <div style={{ marginLeft: "auto" }}>
-                                <span className={`admin-badge ${efectividad.color === '#4caf50' ? 'admin-badge-success' : efectividad.color === '#f44336' ? 'admin-badge-danger' : 'admin-badge-neutral'}`}>
+                                <span className={`admin-badge ${efectividad.color === '#4caf50' ? 'admin-badge-success' : efectividad.color === '#ff6b6b' ? 'admin-badge-danger' : 'admin-badge-neutral'}`}>
                                   {efectividad.texto} ({efectividad.cambio})
                                 </span>
                               </div>
@@ -470,7 +470,7 @@ const SesionesJuego = () => {
                                   <div style={{ 
                                     width: `${juego.efectividad}%`, 
                                     height: "100%", 
-                                    background: parseFloat(juego.efectividad) >= 60 ? "#4caf50" : parseFloat(juego.efectividad) >= 40 ? "#ff9800" : "#f44336",
+                                    background: parseFloat(juego.efectividad) >= 60 ? "#4caf50" : parseFloat(juego.efectividad) >= 40 ? "#ff9800" : "#ff6b6b",
                                     borderRadius: "4px"
                                   }} />
                                 </div>
@@ -508,8 +508,8 @@ const SesionesJuego = () => {
                       <div className="admin-stat-value">{sesiones.filter(s => s.mejora_percibida === 'baja').length}</div>
                       <div className="admin-stat-label">Mejora Baja</div>
                     </div>
-                    <div className="admin-stat-card admin-stat-card-sm" style={{ borderLeft: "4px solid #f44336" }}>
-                      <div className="admin-stat-icon"><FaTimes style={{ color: "#f44336" }} /></div>
+                    <div className="admin-stat-card admin-stat-card-sm" style={{ borderLeft: "4px solid #ff6b6b" }}>
+                      <div className="admin-stat-icon"><FaTimes style={{ color: "#ff6b6b" }} /></div>
                       <div className="admin-stat-value">{sesiones.filter(s => s.mejora_percibida === 'ninguna').length}</div>
                       <div className="admin-stat-label">Sin Mejora</div>
                     </div>

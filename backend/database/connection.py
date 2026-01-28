@@ -25,7 +25,7 @@ class DatabaseConnection:
             DatabaseConnection.pool = pooling.MySQLConnectionPool(
                 pool_name="serenvoice_pool",
                 pool_size=32,  # Aumentado para soportar más conexiones concurrentes
-                pool_reset_session=True,  # Resetear sesión al devolver al pool
+                pool_reset_session=True,  # Reiniciar sesión al devolver al pool
                 host=os.getenv('DB_HOST', 'localhost'),
                 user=os.getenv('DB_USER', 'root'),
                 password=os.getenv('DB_PASSWORD', ''),
@@ -34,12 +34,12 @@ class DatabaseConnection:
                 charset='utf8mb4',
                 collation='utf8mb4_unicode_ci',
                 use_unicode=True,
-                connection_timeout=10,  # Timeout de conexión
+                connection_timeout=10,  # Tiempo de espera de conexión
                 autocommit=True,  # Auto-commit para lecturas
             )
-            print("[DB] Pool de conexiones inicializado correctamente (UTF-8, pool_size=32)")
+            print("[BD] Pool de conexiones inicializado correctamente (UTF-8, pool_size=32)")
         except Error as e:
-            print(f"[DB] Error al crear pool: {e}")
+            print(f"[BD] Error al crear pool: {e}")
             raise
 
     # ------------------------------------------------------------
@@ -54,7 +54,7 @@ class DatabaseConnection:
         try:
             raw_conn = DatabaseConnection.pool.get_connection()
 
-            # Wrapper que permite usar `with DatabaseConnection.get_connection() as conn:`
+            # Envoltorio que permite usar `with DatabaseConnection.get_connection() as conn:`
             # sin forzar a que el objeto devuelto sea el tipo original de mysql.connector.
             class _ConnectionContext:
                 def __init__(self, inner):
@@ -71,7 +71,7 @@ class DatabaseConnection:
 
             return _ConnectionContext(raw_conn)
         except Error as e:
-            print(f"[DB] Error obteniendo conexión del pool: {e}")
+            print(f"[BD] Error obteniendo conexión del pool: {e}")
             raise
 
     # ------------------------------------------------------------

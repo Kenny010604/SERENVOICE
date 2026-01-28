@@ -263,7 +263,7 @@ const Inicio = () => {
                   <FaBell
                     style={{
                       fontSize: "2.5rem",
-                      color: "#f44336",
+                      color: "#ff6b6b",
                       marginBottom: "1rem",
                     }}
                   />

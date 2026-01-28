@@ -1,6 +1,7 @@
 // src/components/Juegos/JuegoMandala.jsx
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import "../../styles/Juegos.css";
+import ConfirmDialog from "../Shared/ConfirmDialog";
 
 const JuegoMandala = ({ juego, onFinish, onExit }) => {
   const canvasRef = useRef(null);
@@ -12,6 +13,16 @@ const JuegoMandala = ({ juego, onFinish, onExit }) => {
   const [porcentajeCompletado, setPorcentajeCompletado] = useState(0);
   const [tiempoInicio, setTiempoInicio] = useState(null);
   const [segundos, setSegundos] = useState(0);
+  
+  // Estado para ConfirmDialog
+  const [confirmDialog, setConfirmDialog] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "warning",
+    confirmText: "Confirmar",
+    onConfirm: () => {}
+  });
   const paleta = [
     "#FF6B9D", "#C44569", "#F8B500", "#FFA801",
     "#4ECDC4", "#44A08D", "#6C5CE7", "#A29BFE",
@@ -173,10 +184,18 @@ const JuegoMandala = ({ juego, onFinish, onExit }) => {
   };
 
   const limpiarCanvas = () => {
-    if (window.confirm("¿Quieres borrar todo y empezar de nuevo?")) {
-      dibujarMandala();
-      setPorcentajeCompletado(0);
-    }
+    setConfirmDialog({
+      isOpen: true,
+      title: "Limpiar Canvas",
+      message: "¿Quieres borrar todo y empezar de nuevo? Se perderá tu progreso actual.",
+      type: "warning",
+      confirmText: "Borrar Todo",
+      onConfirm: () => {
+        dibujarMandala();
+        setPorcentajeCompletado(0);
+        setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+      }
+    });
   };
 
   const finalizarJuego = () => {
@@ -332,6 +351,17 @@ const JuegoMandala = ({ juego, onFinish, onExit }) => {
           </div>
         </div>
       </div>
+
+      {/* Diálogo de confirmación */}
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDialog.onConfirm}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        type={confirmDialog.type}
+        confirmText={confirmDialog.confirmText}
+      />
     </div>
   );
 };

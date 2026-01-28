@@ -23,7 +23,7 @@ export const useAdminUsuarios = () => {
         setError(response.data.error || "Error al obtener usuarios");
       }
     } catch (err) {
-      console.error("❌ Error fetching usuarios:", err);
+      console.error("❌ Error al obtener usuarios:", err);
       setError(err.message || "Error al obtener usuarios");
     } finally {
       setLoading(false);

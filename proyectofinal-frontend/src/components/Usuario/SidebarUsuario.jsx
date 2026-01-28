@@ -14,6 +14,7 @@ import {
   FaChevronLeft,
   FaChevronRight,
   FaChevronDown,
+  FaEnvelope,
 } from "react-icons/fa";
 
 const SidebarUsuario = ({ isCollapsed, onToggle, isMobileOpen }) => {
@@ -79,6 +80,7 @@ const SidebarUsuario = ({ isCollapsed, onToggle, isMobileOpen }) => {
         { to: "/grupos?owner=me", label: "Mis Grupos" },
         { to: "/buscar-grupos", label: "Buscar Grupos" },
         { to: "/grupos/nuevo", label: "Crear Grupo" },
+        { to: "/invitaciones", label: "Invitaciones" },
       ],
     },
     {

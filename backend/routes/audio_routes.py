@@ -257,7 +257,7 @@ def analyze_voice():
                     if tipo in TIPOS_VALIDOS and contenido:
                         clean_recs.append({'tipo_recomendacion': tipo, 'contenido': contenido})
                     else:
-                        print(f'[audio_routes] WARNING: Recomendacion invalida filtrada: tipo="{tipo}"')
+                        print(f'[audio_routes] ADVERTENCIA: Recomendacion invalida filtrada: tipo="{tipo}"')
                 
                 print(f'[audio_routes] {len(clean_recs)} recomendaciones válidas después de filtrar')
                 
@@ -396,9 +396,9 @@ def analyze_voice():
                                 'contenido': contenido,
                                 'origen': 'ia'
                             })
-                            print(f'[audio_routes] DEBUG [{idx+1}]: ACEPTADA')
+                            print(f'[audio_routes] DEPURACIÓN [{idx+1}]: ACEPTADA')
                         else:
-                            print(f'[audio_routes] WARNING [{idx+1}]: Recomendacion RECHAZADA - tipo="{tipo}" (raw: {repr(tipo_raw)}), tiene_contenido={bool(contenido)}')
+                            print(f'[audio_routes] ADVERTENCIA [{idx+1}]: Recomendacion RECHAZADA - tipo="{tipo}" (raw: {repr(tipo_raw)}), tiene_contenido={bool(contenido)}')
                     
                 except Exception as ia_err:
                     print('[audio_routes] IA recomendaciones fallo:', ia_err)
@@ -442,9 +442,9 @@ def analyze_voice():
                 emotions=results.get("emotions"),
                 duration=duration
             )
-            print("[audio_routes] Sample de entrenamiento guardado.")
+            print("[audio_routes] Muestra de entrenamiento guardada.")
         except Exception as train_err:
-            print("[audio_routes] Error guardando sample de entrenamiento:", train_err)
+            print("[audio_routes] Error guardando muestra de entrenamiento:", train_err)
 
         # --------------------------------------------------------
         # 6.1) Actualizar niveles en la tabla `audio` (si existen emociones)
@@ -615,6 +615,6 @@ def analyze_voice():
     finally:
         # Mantener el archivo en uploads para depuración y reproducción.
         # No eliminar el archivo incluso si no se guardó en BD.
-        # Si se desea limpieza, implementar un job separado que borre antiguos.
+        # Si se desea limpieza, implementar un trabajo programado que borre antiguos.
         if filepath and os.path.exists(filepath):
             print(f"[audio_routes] Archivo persistente en uploads: {filepath}")

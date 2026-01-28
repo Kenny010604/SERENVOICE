@@ -110,7 +110,7 @@ const ResultadoDetallado = () => {
 
   const getPrioridadColor = (prioridad) => {
     switch (prioridad) {
-      case 'alta': return '#d32f2f';
+      case 'alta': return '#ff6b6b';
       case 'media': return '#ff9800';
       case 'baja': return '#4caf50';
       default: return 'var(--color-text-secondary)';
@@ -137,11 +137,11 @@ const ResultadoDetallado = () => {
         {error && (
           <PageCard size="xl">
             <div style={{
-              color: "#d32f2f",
+              color: "#ff6b6b",
               padding: 16,
-              background: "#ffebee",
+              background: "rgba(255, 107, 107, 0.1)",
               borderRadius: 8,
-              border: "2px solid #ef5350"
+              border: "2px solid #ff6b6b"
             }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <FaExclamationTriangle size={20} />

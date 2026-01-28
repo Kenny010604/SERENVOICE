@@ -118,7 +118,7 @@ export const exportarReporteAdmin = async ({ tipo, formato, filtros }) => {
   return response.data;
 };
 
-// attach to default export for convenience
+// adjuntar al export por defecto para conveniencia
 reportesService.fetchReporteGeneral = fetchReporteGeneral;
 reportesService.fetchTendencias = fetchTendencias;
 reportesService.fetchDistribucionEmociones = fetchDistribucionEmociones;

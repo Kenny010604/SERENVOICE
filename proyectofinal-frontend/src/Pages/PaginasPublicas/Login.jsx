@@ -66,7 +66,7 @@ const Login = () => {
           const parsed = stored ? JSON.parse(stored) : null;
           rolesFromResp = parsed?.roles ?? null;
         } catch (err) {
-          console.debug('Error parsing stored user roles:', err);
+          console.debug('Error al parsear roles de usuario almacenados:', err);
           rolesFromResp = null;
         }
       }

@@ -64,18 +64,28 @@ class GrupoMiembro:
     
     @staticmethod
     def get_user_groups(id_usuario, estado='activo'):
-        """Obtener grupos de un usuario usando vista optimizada"""
+        """Obtener grupos de un usuario con información completa del grupo"""
+        # Query mejorado que incluye descripcion, max_participantes y total_miembros
         query = """
-            SELECT * FROM vista_participacion_grupos 
-            WHERE id_usuario = %s
+            SELECT 
+                vpg.*,
+                g.descripcion,
+                g.max_participantes,
+                g.privacidad,
+                g.id_facilitador,
+                (SELECT COUNT(*) FROM grupo_miembros gm2 
+                 WHERE gm2.id_grupo = g.id_grupo AND gm2.activo = 1 AND gm2.estado = 'activo') AS total_miembros
+            FROM vista_participacion_grupos vpg
+            JOIN grupos g ON vpg.id_grupo = g.id_grupo
+            WHERE vpg.id_usuario = %s
         """
         params = [id_usuario]
         
         if estado:
-            query += " AND estado = %s"
+            query += " AND vpg.estado = %s"
             params.append(estado)
         
-        query += " ORDER BY fecha_ingreso DESC"
+        query += " ORDER BY vpg.fecha_ingreso DESC"
         return DatabaseConnection.execute_query(query, tuple(params))
     
     @staticmethod

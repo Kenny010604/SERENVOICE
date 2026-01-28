@@ -97,7 +97,7 @@ const NavbarUsuario = ({ userData = {} }) => {
     // Intentar usar el contexto primero
     try {
       if (auth && auth.logout) {
-        // context logout may be async
+        // el logout del context puede ser asíncrono
         const res = auth.logout();
         if (res && res.then) await res;
         console.debug('[NAVBAR] auth.logout completed');
@@ -137,7 +137,7 @@ const NavbarUsuario = ({ userData = {} }) => {
   // Prefer prop `userData`, si está vacío usar authService.getUser() para reflejar cambios en localStorage
   const currentUser = (userData && Object.keys(userData).length > 0) ? userData : authService.getUser() || {};
 
-  // use makeFotoUrlWithProxy util
+  // usar utilidad makeFotoUrlWithProxy
 
   return (
     <nav className="navbar user-navbar">

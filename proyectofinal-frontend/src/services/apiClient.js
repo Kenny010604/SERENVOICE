@@ -5,7 +5,7 @@ import secureStorage from '../utils/secureStorage';
 import secureLogger from '../utils/secureLogger';
 
 // ==============================
-// CONFIGURACIÓN BASE (EXPO SAFE)
+// CONFIGURACIÓN BASE (SEGURO PARA EXPO)
 // ==============================
 const deriveBaseUrl = () => {
   if (apiConfig?.baseURL) return apiConfig.baseURL;
@@ -31,7 +31,7 @@ const normalizeUrl = (url) => {
 };
 
 // ==============================
-// INTERCEPTOR REQUEST
+// INTERCEPTOR DE PETICIÓN
 // ==============================
 apiClient.interceptors.request.use(
   (config) => {
@@ -48,52 +48,52 @@ apiClient.interceptors.request.use(
       config.headers['Content-Type'] = 'application/json';
     }
 
-    // Agregar headers de seguridad
+    // Agregar cabeceras de seguridad
     config.headers['X-Requested-With'] = 'XMLHttpRequest';
 
-    secureLogger.debug(`REQUEST: ${config.method.toUpperCase()} ${config.url}`);
+    secureLogger.debug(`PETICIÓN: ${config.method.toUpperCase()} ${config.url}`);
     return config;
   },
   (error) => {
-    secureLogger.error("REQUEST ERROR:", error);
+    secureLogger.error("ERROR EN PETICIÓN:", error);
     return Promise.reject(error);
   }
 );
 
 // ==============================
-// INTERCEPTOR RESPONSE
+// INTERCEPTOR DE RESPUESTA
 // ==============================
 apiClient.interceptors.response.use(
   (response) => {
-    secureLogger.debug(`RESPONSE ${response.status}: ${response.config.url}`);
+    secureLogger.debug(`RESPUESTA ${response.status}: ${response.config.url}`);
     return response;
   },
   async (error) => {
-    // Ignore cancellations (AbortController / axios cancel)
+    // Ignorar cancelaciones (AbortController / axios cancel)
     const isCanceled = error?.code === 'ERR_CANCELED' || (axios.isCancel && axios.isCancel(error));
     const status = error.response?.status;
     const url = error.config?.url;
 
     if (isCanceled) {
-      secureLogger.debug(`REQUEST CANCELED: ${url}`);
+      secureLogger.debug(`PETICIÓN CANCELADA: ${url}`);
       return Promise.reject(error);
     }
 
-    secureLogger.error(`ERROR RESPONSE ${status} en ${url}`);
+    secureLogger.error(`ERROR EN RESPUESTA ${status} en ${url}`);
 
     if (status === 401) {
       secureLogger.warn("Token expirado o inválido (interceptor)");
 
       // Si la petición incluyó el header `X-Skip-Auth-Redirect`, no forzamos
-      // la redirección automática. Esto permite llamadas de polling/filtrado
+      // la redirección automática. Esto permite llamadas de sondeo/filtrado
       // que no deben interrumpir la experiencia del usuario.
       const skipRedirect = error.config?.headers?.['X-Skip-Auth-Redirect'] || error.config?.skipAuthRedirect;
       if (skipRedirect) {
-        secureLogger.debug('Skipping auto-redirect for request due to X-Skip-Auth-Redirect header');
+        secureLogger.debug('Omitiendo redirección automática para petición debido al header X-Skip-Auth-Redirect');
         return Promise.reject(error);
       }
 
-      // Intentar refresh del token antes de hacer logout
+      // Intentar refrescar el token antes de hacer logout
       const refreshToken = secureStorage.getRefreshToken();
       if (refreshToken && !error.config._retry) {
         error.config._retry = true;
@@ -138,7 +138,7 @@ export const getAuthenticatedBlobUrl = async (endpoint) => {
     });
     return URL.createObjectURL(response.data);
   } catch (error) {
-    secureLogger.error('Error fetching authenticated blob:', error);
+    secureLogger.error('Error al obtener blob autenticado:', error);
     throw error;
   }
 };

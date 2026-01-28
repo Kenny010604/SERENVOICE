@@ -22,8 +22,8 @@ const HTML_ENTITIES = {
  * Escapa caracteres HTML peligrosos
  * Útil para texto que se insertará en HTML
  * 
- * @param {string} str - String a escapar
- * @returns {string} String escapado
+ * @param {string} str - Cadena a escapar
+ * @returns {string} Cadena escapada
  */
 export const escapeHtml = (str) => {
   if (typeof str !== 'string') return str;
@@ -56,7 +56,7 @@ export const sanitizeHtml = (dirty, options = {}) => {
  * Sanitiza texto plano - remueve todo HTML
  * Usar para mostrar texto de usuario
  * 
- * @param {string} str - String con posible HTML
+ * @param {string} str - Cadena con posible HTML
  * @returns {string} Texto plano sin HTML
  */
 export const sanitizeText = (str) => {
@@ -72,7 +72,7 @@ export const sanitizeText = (str) => {
  * 
  * @param {string} url - URL a sanitizar
  * @param {string[]} allowedProtocols - Protocolos permitidos
- * @returns {string} URL sanitizada o string vacío si es peligrosa
+ * @returns {string} URL sanitizada o cadena vacía si es peligrosa
  */
 export const sanitizeUrl = (url, allowedProtocols = ['http:', 'https:', 'mailto:', 'tel:']) => {
   if (typeof url !== 'string') return '';
@@ -83,7 +83,7 @@ export const sanitizeUrl = (url, allowedProtocols = ['http:', 'https:', 'mailto:
     // Bloquear protocolos peligrosos
     const dangerous = /^(javascript|data|vbscript|file):/i;
     if (dangerous.test(trimmed)) {
-      console.warn('Blocked dangerous URL protocol:', trimmed.split(':')[0]);
+      console.warn('Protocolo URL peligroso bloqueado:', trimmed.split(':')[0]);
       return '';
     }
     
@@ -95,7 +95,7 @@ export const sanitizeUrl = (url, allowedProtocols = ['http:', 'https:', 'mailto:
     const parsed = new URL(trimmed, window.location.origin);
     
     if (!allowedProtocols.includes(parsed.protocol)) {
-      console.warn('Blocked URL with disallowed protocol:', parsed.protocol);
+      console.warn('URL bloqueada con protocolo no permitido:', parsed.protocol);
       return '';
     }
     

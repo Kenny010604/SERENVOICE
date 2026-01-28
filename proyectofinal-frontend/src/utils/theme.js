@@ -1,4 +1,4 @@
-// Utility to centralize theme (dark/light) management.
+// Utilidad para centralizar la gestión del tema (oscuro/claro).
 const THEME_KEY = "theme";
 
 function applyClass(theme) {

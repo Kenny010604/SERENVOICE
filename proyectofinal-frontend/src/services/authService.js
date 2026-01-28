@@ -11,11 +11,11 @@ const authService = {
 
   async login(email, password, recordarme = false) {
     if (this.publicMode) {
-      secureLogger.debug("[authService] Modo público activado: login ignorado");
+      secureLogger.debug("[authService] Modo público activado: inicio de sesión ignorado");
       return { token: null, user: null };
     }
 
-    // Sanitizar email antes de enviar
+    // Sanitizar correo antes de enviar
     const { sanitized: sanitizedEmail, valid } = sanitizeEmail(email);
     if (!valid) {
       throw new Error("Formato de correo electrónico inválido");
@@ -33,7 +33,7 @@ const authService = {
       const { token, refresh_token, user } = response.data;
       const session_id = response.data.session_id || null;
       
-      // Manejar roles como array
+      // Manejar roles como arreglo
       const userWithRole = { 
         ...user, 
         role: user.roles && user.roles.length > 0 ? user.roles[0] : "usuario",
@@ -46,7 +46,7 @@ const authService = {
         secureStorage.setRefreshToken(refresh_token, recordarme);
       }
       
-      // Guardar user y session_id con el mismo criterio
+      // Guardar usuario y session_id con el mismo criterio
       const storage = recordarme ? localStorage : sessionStorage;
       storage.setItem("user", JSON.stringify(userWithRole));
       if (session_id) storage.setItem("session_id", session_id);
@@ -208,7 +208,7 @@ const authService = {
 
       const { token, refresh_token, user } = response.data;
       
-      // Manejar roles como array
+      // Manejar roles como arreglo
       const userWithRole = { 
         ...user, 
         role: user.roles && user.roles.length > 0 ? user.roles[0] : "usuario",
@@ -242,7 +242,7 @@ const authService = {
   async refreshToken() {
     const currentRefreshToken = secureStorage.getRefreshToken();
     if (!currentRefreshToken) {
-      throw new Error('No hay refresh token disponible');
+      throw new Error('No hay token de actualización disponible');
     }
 
     try {
@@ -253,13 +253,13 @@ const authService = {
       if (response.data.token) {
         secureStorage.setAccessToken(response.data.token);
         localStorage.setItem("token", response.data.token);
-        secureLogger.debug('Token refrescado exitosamente');
+        secureLogger.debug('Token actualizado exitosamente');
         return response.data.token;
       }
       
       throw new Error('No se recibió nuevo token');
     } catch (error) {
-      secureLogger.warn('Error refrescando token');
+      secureLogger.warn('Error actualizando token');
       throw error;
     }
   }

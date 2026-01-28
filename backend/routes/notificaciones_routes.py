@@ -667,3 +667,128 @@ def update_configuracion():
             message=f'Error al actualizar configuración: {str(e)}',
             status=500
         )
+
+
+# ==============================================================================
+# ENDPOINTS DE REMINDERS (Para administradores o cron jobs)
+# ==============================================================================
+
+@bp.route('/reminders/run', methods=['POST'])
+@limiter.limit("5 per minute")
+@jwt_required()
+def run_reminders():
+    """
+    Ejecutar reminders manualmente (solo administradores)
+    ---
+    tags:
+      - Notificaciones
+    security:
+      - Bearer: []
+    parameters:
+      - name: type
+        in: query
+        type: string
+        enum: [all, voice, activity, session]
+        default: all
+        description: Tipo de reminder a ejecutar
+    responses:
+      200:
+        description: Resultado de ejecución de reminders
+      403:
+        description: No autorizado
+    """
+    try:
+        from utils.seguridad import Seguridad
+        from services.reminders_service import RemindersService
+        
+        user_id = get_jwt_identity()
+        
+        # Verificar que sea admin
+        if not Seguridad.user_has_role(user_id, 'admin'):
+            return Helpers.format_response(
+                success=False,
+                message='No tienes permisos para ejecutar reminders',
+                status=403
+            )
+        
+        reminder_type = request.args.get('type', 'all')
+        
+        results = {}
+        
+        if reminder_type == 'all':
+            results = RemindersService.run_all_reminders()
+        elif reminder_type == 'voice':
+            results['voice_reminders'] = RemindersService.send_voice_analysis_reminders()
+        elif reminder_type == 'activity':
+            results['activity_reminders'] = RemindersService.send_activity_deadline_reminders()
+        elif reminder_type == 'session':
+            results['session_reminders'] = RemindersService.send_session_participation_reminders()
+        else:
+            return Helpers.format_response(
+                success=False,
+                message='Tipo de reminder no válido',
+                status=400
+            )
+        
+        return Helpers.format_response(
+            success=True,
+            data=results,
+            message='Reminders ejecutados correctamente',
+            status=200
+        )
+    except Exception as e:
+        print(f"[REMINDERS] Error ejecutando reminders: {e}")
+        return Helpers.format_response(
+            success=False,
+            message=f'Error al ejecutar reminders: {str(e)}',
+            status=500
+        )
+
+
+@bp.route('/reminders/stats', methods=['GET'])
+@limiter.limit("10 per minute")
+@jwt_required()
+def get_reminder_stats():
+    """
+    Obtener estadísticas de reminders pendientes (solo administradores)
+    ---
+    tags:
+      - Notificaciones
+    security:
+      - Bearer: []
+    responses:
+      200:
+        description: Estadísticas de reminders
+    """
+    try:
+        from utils.seguridad import Seguridad
+        from services.reminders_service import RemindersService
+        
+        user_id = get_jwt_identity()
+        
+        # Verificar que sea admin
+        if not Seguridad.user_has_role(user_id, 'admin'):
+            return Helpers.format_response(
+                success=False,
+                message='No tienes permisos para ver estadísticas de reminders',
+                status=403
+            )
+        
+        stats = {
+            'usuarios_sin_analisis': len(RemindersService.get_users_needing_voice_reminder(2)),
+            'actividades_por_vencer': len(RemindersService.get_activities_expiring_soon(1)),
+            'sesiones_con_participantes_pendientes': len(RemindersService.get_active_sessions_needing_reminder())
+        }
+        
+        return Helpers.format_response(
+            success=True,
+            data=stats,
+            message='Estadísticas obtenidas correctamente',
+            status=200
+        )
+    except Exception as e:
+        return Helpers.format_response(
+            success=False,
+            message=f'Error al obtener estadísticas: {str(e)}',
+            status=500
+        )

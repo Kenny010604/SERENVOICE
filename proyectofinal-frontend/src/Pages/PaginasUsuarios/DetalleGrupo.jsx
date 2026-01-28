@@ -4,7 +4,8 @@ import {
   FaUsers, FaArrowLeft, FaUserPlus, FaCalendar, FaInfoCircle, 
   FaLock, FaGlobe, FaEdit, FaChartBar, FaClipboardList, FaPlus,
   FaCheck, FaTimes, FaClock, FaTrash, FaPlay, FaHandPointer,
-  FaEnvelope, FaUserMinus, FaSearch, FaHeart, FaMicrophone, FaGamepad
+  FaEnvelope, FaUserMinus, FaSearch, FaHeart, FaMicrophone, FaGamepad,
+  FaPaperPlane
 } from 'react-icons/fa';
 import groupsService from '../../services/groupsService';
 import authService from '../../services/authService';
@@ -12,6 +13,7 @@ import { userService } from '../../services/userService';
 import sesionesGrupalesService from '../../services/sesionesGrupalesService';
 import PageCard from '../../components/Shared/PageCard';
 import Spinner from '../../components/Publico/Spinner';
+import ConfirmDialog from '../../components/Shared/ConfirmDialog';
 import SesionGrupalVoz from '../../components/Grupos/SesionGrupalVoz';
 import { makeFotoUrlWithProxy } from '../../utils/avatar';
 import '../../global.css';
@@ -42,6 +44,9 @@ export default function DetalleGrupo() {
   // Sesiones de voz grupal
   const [sesionVozActiva, setSesionVozActiva] = useState(null);
   const [loadingSesiones, setLoadingSesiones] = useState(false);
+  // Confirmation dialogs
+  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, type: 'danger', title: '', message: '', onConfirm: null });
+  const [successMessage, setSuccessMessage] = useState('');
   const userData = authService.getUser();
 
   const cargarGrupo = useCallback(async () => {
@@ -146,10 +151,11 @@ export default function DetalleGrupo() {
   };
 
   const eliminarActividad = async (actividadId) => {
-    if (!window.confirm('¿Eliminar esta actividad?')) return;
+    setConfirmDialog(prev => ({ ...prev, isOpen: false }));
     try {
       await groupsService.eliminarActividad(id, actividadId);
       await cargarActividades();
+      showSuccess('Actividad eliminada correctamente');
     } catch (e) {
       console.error(e);
       setError('Error al eliminar la actividad');
@@ -220,29 +226,56 @@ export default function DetalleGrupo() {
     return () => clearTimeout(timer);
   }, [searchTerm, miembros]);
 
-  const agregarMiembro = async (usuario) => {
+  // Función para mostrar mensaje de éxito temporal
+  const showSuccess = (message) => {
+    setSuccessMessage(message);
+    setTimeout(() => setSuccessMessage(''), 4000);
+  };
+
+  // Invitar miembro al grupo (envía invitación en lugar de agregar directamente)
+  const invitarMiembro = async (usuario) => {
     const uid = usuario.id || usuario.usuario_id || usuario._id || usuario.id_usuario;
     setAddingMember(uid);
     try {
-      await groupsService.agregarMiembro(id, { usuario_id: uid, correo: usuario.correo || usuario.email });
-      await cargarMiembros();
+      const response = await groupsService.invitarMiembro(id, { 
+        usuario_id: uid, 
+        correo: usuario.correo || usuario.email 
+      });
       setSearchTerm('');
       setSearchResults([]);
+      // Mostrar mensaje de éxito
+      showSuccess(`Se ha enviado una invitación a ${usuario.nombre} ${usuario.apellido || ''}`);
     } catch (e) {
       console.error(e);
-      setError('Error al agregar miembro');
+      const errorMsg = e.message || 'Error al enviar invitación';
+      setError(errorMsg);
     } finally {
       setAddingMember(null);
     }
   };
 
+  // Alias para compatibilidad hacia atrás
+  const agregarMiembro = invitarMiembro;
+
+  // Función para abrir diálogo de confirmación para quitar miembro
+  const confirmarQuitarMiembro = (miembro) => {
+    setConfirmDialog({
+      isOpen: true,
+      type: 'danger',
+      title: 'Quitar miembro del grupo',
+      message: `¿Estás seguro de que deseas quitar a ${miembro.nombre} ${miembro.apellido || ''} del grupo? Esta acción no se puede deshacer.`,
+      onConfirm: () => quitarMiembro(miembro)
+    });
+  };
+
   const quitarMiembro = async (miembro) => {
     const uid = miembro.id_usuario || miembro.id;
-    if (!window.confirm(`¿Quitar a ${miembro.nombre} ${miembro.apellido || ''} del grupo?`)) return;
+    setConfirmDialog(prev => ({ ...prev, isOpen: false }));
     setRemovingMember(uid);
     try {
       await groupsService.eliminarMiembro(id, uid);
       await cargarMiembros();
+      showSuccess(`${miembro.nombre} ha sido quitado del grupo`);
     } catch (e) {
       console.error(e);
       setError('Error al quitar miembro');
@@ -251,14 +284,26 @@ export default function DetalleGrupo() {
     }
   };
 
-  // Helper for emotional state color
+  // Función para abrir diálogo de confirmación para eliminar actividad
+  const confirmarEliminarActividad = (actividad) => {
+    const actId = actividad.id_actividad || actividad.id;
+    setConfirmDialog({
+      isOpen: true,
+      type: 'danger',
+      title: 'Eliminar actividad',
+      message: `¿Estás seguro de que deseas eliminar la actividad "${actividad.titulo}"? Esta acción no se puede deshacer.`,
+      onConfirm: () => eliminarActividad(actId)
+    });
+  };
+
+  // Helper para color del estado emocional
   const getEmotionColor = (emocion) => {
     const colores = {
       'feliz': '#4caf50', 'alegre': '#4caf50', 'happy': '#4caf50',
       'tranquilo': '#2196f3', 'neutral': '#9e9e9e', 'calm': '#2196f3',
       'triste': '#3f51b5', 'sad': '#3f51b5',
       'ansioso': '#ff9800', 'anxious': '#ff9800', 'nervioso': '#ff9800',
-      'enojado': '#f44336', 'angry': '#f44336', 'frustrado': '#f44336',
+      'enojado': '#ff6b6b', 'angry': '#ff6b6b', 'frustrado': '#ff6b6b',
       'estresado': '#e91e63', 'stressed': '#e91e63'
     };
     return colores[emocion?.toLowerCase()] || '#9e9e9e';
@@ -270,7 +315,7 @@ export default function DetalleGrupo() {
     return (
       <PageCard size="md">
         <div style={{ textAlign: 'center', padding: '2rem' }}>
-          <p style={{ color: '#f44336', marginBottom: '1rem' }}>{error}</p>
+          <p style={{ color: '#ff6b6b', marginBottom: '1rem' }}>{error}</p>
           <button onClick={() => navigate('/grupos?owner=me')} className="auth-button">
             Volver a Mis Grupos
           </button>
@@ -462,7 +507,7 @@ export default function DetalleGrupo() {
                 <div style={{ background: 'var(--color-panel)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--color-shadow)' }}>
                   <div style={{ color: 'var(--color-text-secondary)', fontSize: '0.85rem', marginBottom: '0.5rem' }}>Facilitador</div>
                   <div style={{ color: 'var(--color-text-main)', fontWeight: '600' }}>
-                    {grupo?.facilitador_nombre || 'No especificado'}
+                    {grupo?.facilitador_nombre_completo || grupo?.facilitador_nombre || grupo?.nombre_facilitador || 'No especificado'}
                   </div>
                 </div>
 
@@ -557,7 +602,7 @@ export default function DetalleGrupo() {
                               gap: '0.75rem',
                               borderBottom: '1px solid var(--color-shadow)',
                               cursor: 'pointer'
-                            }} onClick={() => agregarMiembro(u)}>
+                            }} onClick={() => invitarMiembro(u)}>
                               {u.foto_perfil ? (
                                 <img src={makeFotoUrlWithProxy(u.foto_perfil)} alt="" style={{ width: 36, height: 36, borderRadius: '50%', objectFit: 'cover' }} />
                               ) : (
@@ -571,10 +616,10 @@ export default function DetalleGrupo() {
                               </div>
                               <button
                                 className="auth-button"
-                                style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}
+                                style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}
                                 disabled={addingMember === uid}
                               >
-                                {addingMember === uid ? '...' : 'Agregar'}
+                                {addingMember === uid ? '...' : <><FaPaperPlane size={12} /> Invitar</>}
                               </button>
                             </div>
                           );
@@ -664,7 +709,11 @@ export default function DetalleGrupo() {
                               textTransform: 'capitalize'
                             }}>
                               {m.ultimo_estado_emocional}
-                              {m.confianza_emocion && <span style={{ opacity: 0.7 }}> ({Math.round(m.confianza_emocion * 100)}%)</span>}
+                              {m.confianza_emocion != null && (
+                                <span style={{ opacity: 0.7 }}>
+                                  {' '}({Math.round(m.confianza_emocion > 1 ? m.confianza_emocion : m.confianza_emocion * 100)}%)
+                                </span>
+                              )}
                             </span>
                           </div>
                         )}
@@ -673,13 +722,13 @@ export default function DetalleGrupo() {
                       {/* Botón quitar (solo para facilitadores, no pueden quitarse a sí mismos ni al facilitador principal) */}
                       {puedeEditar && !esFacilitadorMiembro && mUserId !== userId && (
                         <button
-                          onClick={() => quitarMiembro(m)}
+                          onClick={() => confirmarQuitarMiembro(m)}
                           disabled={removingMember === mUserId}
                           className="auth-button"
                           style={{ 
                             marginTop: 'auto',
-                            background: 'rgba(244, 67, 54, 0.1)', 
-                            color: '#f44336',
+                            background: 'rgba(255, 107, 107, 0.1)', 
+                            color: '#ff6b6b',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -771,11 +820,11 @@ export default function DetalleGrupo() {
                               }}
                             >
                               <option value="tarea">Tarea</option>
-                              <option value="sesion">Sesión</option>
-                              <option value="ejercicio">Ejercicio</option>
-                              <option value="reunion">Reunión</option>
+                              <option value="ejercicio_respiracion">Ejercicio de Respiración</option>
                               <option value="meditacion_guiada">Meditación Guiada</option>
+                              <option value="reflexion">Reflexión</option>
                               <option value="juego_grupal">Juego Grupal</option>
+                              <option value="otro">Otro</option>
                             </select>
                           </div>
                           <div>
@@ -909,54 +958,37 @@ export default function DetalleGrupo() {
                               <FaEdit />
                             </button>
                             <button
-                              onClick={() => eliminarActividad(actId)}
+                              onClick={() => confirmarEliminarActividad(a)}
                               className="auth-button"
-                              style={{ background: '#f44336', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '0.5rem 0.75rem', fontSize: '0.85rem' }}
+                              style={{ background: '#ff6b6b', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '0.5rem 0.75rem', fontSize: '0.85rem' }}
                             >
                               <FaTrash />
                             </button>
                           </>
                         )}
                         
-                        {/* Botones de participación para todos */}
-                        {!yaParticipo ? (
-                          <button
-                            onClick={() => participarActividad(actId)}
-                            disabled={participandoId === actId}
-                            className="auth-button"
-                            style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '0.6rem 1rem' }}
-                          >
-                            {participandoId === actId ? 'Registrando...' : (
-                              <><FaHandPointer /> Participar</>
-                            )}
-                          </button>
-                        ) : !yaCompleto ? (
-                          <button
-                            onClick={() => completarActividad(miParticipacion.id_participacion)}
-                            disabled={completandoId === miParticipacion.id_participacion}
-                            className="auth-button"
-                            style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '0.6rem 1rem', background: '#4caf50' }}
-                          >
-                            {completandoId === miParticipacion.id_participacion ? 'Completando...' : (
-                              <><FaCheck /> Marcar Completada</>
-                            )}
-                          </button>
-                        ) : (
-                          <div style={{ 
+                        {/* Botón para ir a realizar la actividad */}
+                        <button
+                          onClick={() => navigate(`/grupos/${id}/actividad/${actId}`)}
+                          className="auth-button"
+                          style={{ 
                             flex: 1, 
-                            textAlign: 'center', 
-                            padding: '0.6rem', 
-                            background: 'rgba(76, 175, 80, 0.1)', 
-                            color: '#4caf50', 
-                            borderRadius: '8px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '0.5rem'
-                          }}>
-                            <FaCheck /> Completada
-                          </div>
-                        )}
+                            display: 'flex', 
+                            alignItems: 'center', 
+                            justifyContent: 'center', 
+                            gap: '0.5rem', 
+                            padding: '0.6rem 1rem',
+                            background: yaCompleto ? '#4caf50' : yaParticipo ? '#2196f3' : 'var(--color-primary)'
+                          }}
+                        >
+                          {yaCompleto ? (
+                            <><FaCheck /> Ver Actividad</>
+                          ) : yaParticipo ? (
+                            <><FaPlay /> Continuar</>
+                          ) : (
+                            <><FaPlay /> Realizar Actividad</>
+                          )}
+                        </button>
                       </div>
                     </div>
                   );
@@ -1088,6 +1120,54 @@ export default function DetalleGrupo() {
           )}
         </div>
       </PageCard>
+
+      {/* Mensaje de éxito flotante */}
+      {successMessage && (
+        <div style={{
+          position: 'fixed',
+          bottom: '2rem',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          background: '#4caf50',
+          color: 'white',
+          padding: '1rem 2rem',
+          borderRadius: '8px',
+          boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+          zIndex: 1000,
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.75rem',
+          animation: 'slideUp 0.3s ease'
+        }}>
+          <FaCheck />
+          {successMessage}
+        </div>
+      )}
+
+      {/* Diálogo de confirmación reutilizable */}
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDialog.onConfirm}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        type={confirmDialog.type}
+        confirmText="Confirmar"
+        cancelText="Cancelar"
+      />
+
+      <style>{`
+        @keyframes slideUp {
+          from {
+            opacity: 0;
+            transform: translateX(-50%) translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+          }
+        }
+      `}</style>
     </div>
   );
 }

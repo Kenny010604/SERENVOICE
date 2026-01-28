@@ -147,7 +147,7 @@ const DashboardAdmin = () => {
           time: formatTimeAgo(alerta.fecha_creacion || alerta.created_at),
           date: new Date(alerta.fecha_creacion || alerta.created_at),
           icon: alerta.nivel === 'critico' ? FaExclamationTriangle : FaCheckCircle,
-          color: alerta.nivel === 'critico' ? '#f44336' : '#4caf50',
+          color: alerta.nivel === 'critico' ? '#ff6b6b' : '#4caf50',
         });
       });
 
@@ -217,7 +217,7 @@ const DashboardAdmin = () => {
       <div className="page-content">
         <PageCard size="md">
           <div style={{ textAlign: "center", padding: "2rem" }}>
-            <FaExclamationTriangle style={{ fontSize: "3rem", color: "#f44336", marginBottom: "1rem" }} />
+            <FaExclamationTriangle style={{ fontSize: "3rem", color: "#ff6b6b", marginBottom: "1rem" }} />
             <h3>Error al cargar el dashboard</h3>
             <p style={{ color: "var(--color-text-secondary)" }}>{error}</p>
             <button className="auth-button" onClick={() => window.location.reload()} style={{ marginTop: "1rem" }}>
@@ -277,8 +277,8 @@ const DashboardAdmin = () => {
       title: "Alertas Pendientes",
       value: alertasPendientes || (statistics?.alertasPendientes ?? statistics?.alertas_pendientes ?? statistics?.alertas ?? 0),
       icon: FaExclamationTriangle,
-      color: "#f44336",
-      bgColor: "rgba(244, 67, 54, 0.15)",
+      color: "#ff6b6b",
+      bgColor: "rgba(255, 107, 107, 0.15)",
     },
   ];
 
@@ -393,7 +393,7 @@ const DashboardAdmin = () => {
                   width: "10px",
                   height: "10px",
                   borderRadius: "50%",
-                  backgroundColor: item.status === "online" ? "#4caf50" : "#f44336",
+                  backgroundColor: item.status === "online" ? "#4caf50" : "#ff6b6b",
                   flexShrink: 0,
                 }}
               ></span>

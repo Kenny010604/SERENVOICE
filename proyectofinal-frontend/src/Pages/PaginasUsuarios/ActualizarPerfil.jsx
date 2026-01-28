@@ -55,6 +55,7 @@ const googleLockedStyles = `
 
 const ActualizarPerfil = () => {
   const cardRef = useRef(null);
+  const errorRef = useRef(null);
 
   const user = authService.getUser();
   const isGoogleUser = user?.auth_provider === 'google';
@@ -74,6 +75,9 @@ const ActualizarPerfil = () => {
     confirmarContraseña: "",
     notificaciones: user?.notificaciones ?? true,
   });
+
+  // Estado para campos con error (similar a Registro.jsx)
+  const [camposConError, setCamposConError] = useState([]);
 
   const calcularEdad = (fechaNacimiento) => {
     const today = new Date();
@@ -107,12 +111,37 @@ const ActualizarPerfil = () => {
     cardRef.current.classList.add("reveal-visible");
   }, []);
 
+  // Desplazar al mensaje de error cuando aparece
+  useEffect(() => {
+    if (error && errorRef.current) {
+      setTimeout(() => {
+        errorRef.current.scrollIntoView({ 
+          behavior: 'smooth', 
+          block: 'center' 
+        });
+        setTimeout(() => {
+          errorRef.current.focus();
+        }, 300);
+      }, 100);
+    }
+  }, [error]);
+
   const handleChange = (e) => {
     const { name, type, value, checked } = e.target;
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
     }));
+    
+    // Limpiar el error del campo cuando el usuario empieza a escribir
+    if (camposConError.includes(name)) {
+      setCamposConError(camposConError.filter(campo => campo !== name));
+    }
+    
+    // Limpiar mensaje de error si ya no hay campos con error
+    if (camposConError.length === 1 && camposConError.includes(name)) {
+      setError("");
+    }
   };
 
   const handleFotoChange = (e) => {
@@ -155,6 +184,41 @@ const ActualizarPerfil = () => {
     e.preventDefault();
     setError("");
     setSuccess("");
+    setCamposConError([]);
+
+    // Validar campos requeridos
+    const camposVacios = [];
+    const mensajesCampos = {
+      nombre: 'Completa el nombre',
+      apellido: 'Completa el apellido',
+      correo: 'Completa el correo electrónico',
+      genero: 'Selecciona un género',
+      fecha_nacimiento: 'Completa la fecha de nacimiento'
+    };
+
+    if (!formData.nombre.trim()) camposVacios.push('nombre');
+    if (!formData.apellido.trim()) camposVacios.push('apellido');
+    if (!formData.correo.trim()) camposVacios.push('correo');
+    if (!formData.genero) camposVacios.push('genero');
+    if (!formData.fecha_nacimiento) camposVacios.push('fecha_nacimiento');
+
+    if (camposVacios.length > 0) {
+      setCamposConError(camposVacios);
+      if (camposVacios.length === 1) {
+        setError(mensajesCampos[camposVacios[0]]);
+      } else {
+        setError("Por favor completa todos los campos requeridos");
+      }
+      return;
+    }
+
+    // Validar formato de correo electrónico
+    const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!regexCorreo.test(formData.correo)) {
+      setError("Por favor ingresa un correo electrónico válido");
+      setCamposConError(['correo']);
+      return;
+    }
 
     // Solo validar contraseñas si NO es usuario de Google
     if (!isGoogleUser) {
@@ -163,16 +227,19 @@ const ActualizarPerfil = () => {
         formData.contraseñaNueva !== formData.confirmarContraseña
       ) {
         setError("Las contraseñas nuevas no coinciden");
+        setCamposConError(['contraseñaNueva', 'confirmarContraseña']);
         return;
       }
 
       if (formData.contraseñaNueva) {
         if (!formData.contraseñaActual) {
           setError("Ingrese su contraseña actual para cambiarla");
+          setCamposConError(['contraseñaActual']);
           return;
         }
         if (formData.contraseñaNueva.length < 8) {
           setError("La nueva contraseña debe tener al menos 8 caracteres");
+          setCamposConError(['contraseñaNueva']);
           return;
         }
       }
@@ -278,7 +345,15 @@ const ActualizarPerfil = () => {
             <h2>Actualizar Perfil</h2>
           </div>
 
-          {error && <div className="error-message">{error}</div>}
+          {error && (
+            <div 
+              ref={errorRef} 
+              className="error-message" 
+              tabIndex="-1"
+            >
+              {error}
+            </div>
+          )}
 
           {success && (
             <div
@@ -404,7 +479,7 @@ const ActualizarPerfil = () => {
               </div>
               <div className="auth-form-grid">
                 <div className="form-group">
-                  <div className="input-group">
+                  <div className={`input-group ${camposConError.includes('nombre') ? 'error' : ''}`}>
                     <FaUser className="input-icon" />
                     <input
                       type="text"
@@ -418,7 +493,7 @@ const ActualizarPerfil = () => {
                   </div>
                 </div>
                 <div className="form-group">
-                  <div className="input-group">
+                  <div className={`input-group ${camposConError.includes('apellido') ? 'error' : ''}`}>
                     <FaUser className="input-icon" />
                     <input
                       type="text"
@@ -443,7 +518,7 @@ const ActualizarPerfil = () => {
               </div>
               <div className="auth-form-grid">
                 <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                  <div className="input-group">
+                  <div className={`input-group ${camposConError.includes('correo') ? 'error' : ''}`}>
                     <FaEnvelope className="input-icon" />
                     <input
                       type="email"
@@ -492,13 +567,13 @@ const ActualizarPerfil = () => {
                       display: "block",
                       marginBottom: "0.75rem",
                       fontWeight: "600",
-                      color: "var(--color-text-main)",
+                      color: camposConError.includes('genero') ? "var(--color-error)" : "var(--color-text-main)",
                     }}
                   >
                     <FaVenusMars style={{ marginRight: "0.5rem" }} /> Género
                   </label>
 
-                  <div className="gender-options" style={{ flex: 1 }}>
+                  <div className={`gender-options ${camposConError.includes('genero') ? 'error' : ''}`} style={{ flex: 1 }}>
                     <div
                       className={`gender-option ${
                         formData.genero === "M" ? "selected" : ""
@@ -547,14 +622,14 @@ const ActualizarPerfil = () => {
                       display: "block",
                       marginBottom: "0.75rem",
                       fontWeight: "600",
-                      color: "var(--color-text-main)",
+                      color: camposConError.includes('fecha_nacimiento') ? "var(--color-error)" : "var(--color-text-main)",
                     }}
                   >
                     <FaCalendarAlt style={{ marginRight: "0.5rem" }} /> Fecha de
                     nacimiento
                   </label>
 
-                  <div className="input-group">
+                  <div className={`input-group ${camposConError.includes('fecha_nacimiento') ? 'error' : ''}`}>
                     <FaCalendarAlt className="input-icon" />
                     <input
                       type="date"
@@ -591,7 +666,7 @@ const ActualizarPerfil = () => {
                 </div>
               <div className="auth-form-grid">
                 <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                  <div className="input-group">
+                  <div className={`input-group ${camposConError.includes('contraseñaActual') ? 'error' : ''}`}>
                     <FaLock className="input-icon" />
                     <input
                       type={showPasswords.current ? "text" : "password"}
@@ -619,7 +694,7 @@ const ActualizarPerfil = () => {
                 </div>
                 
                 <div className="form-group">
-                  <div className="input-group">
+                  <div className={`input-group ${camposConError.includes('contraseñaNueva') ? 'error' : ''}`}>
                     <FaLock className="input-icon" />
                     <input
                       type={showPasswords.new ? "text" : "password"}
@@ -647,7 +722,7 @@ const ActualizarPerfil = () => {
                 </div>
 
                 <div className="form-group">
-                  <div className="input-group">
+                  <div className={`input-group ${camposConError.includes('confirmarContraseña') ? 'error' : ''}`}>
                     <FaLock className="input-icon" />
                     <input
                       type={showPasswords.confirm ? "text" : "password"}
@@ -655,7 +730,9 @@ const ActualizarPerfil = () => {
                       placeholder="Confirmar contraseña"
                       value={formData.confirmarContraseña}
                       onChange={handleChange}
-                      disabled={loading}                      autoComplete="new-password"                    />
+                      disabled={loading}
+                      autoComplete="new-password"
+                    />
                     <button
                       type="button"
                       className="password-toggle"

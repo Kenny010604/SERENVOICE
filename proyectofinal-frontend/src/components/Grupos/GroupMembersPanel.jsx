@@ -105,7 +105,7 @@ export default function GroupMembersPanel({ grupoId, onQueueAdd, queuedMembers =
   const cambiarRol = async (miembroId, nuevoRol) => {
     try{
       if (!grupoId) {
-        // if no grupoId, update queued member via callback
+        // si no hay grupoId, actualizar miembro encolado vía callback
         if (onQueueUpdate) {
           onQueueUpdate(queuedMembers.map(m => ( (m.id_grupo_miembro || m.id || m._id) === miembroId ? { ...m, rol_grupo: nuevoRol } : m )));
         }
@@ -148,9 +148,14 @@ export default function GroupMembersPanel({ grupoId, onQueueAdd, queuedMembers =
                   fecha_nacimiento: u.fecha_nacimiento || u.fechaNacimiento || null
                 };
                 if (!grupoId) {
+                  // Modo crear: agregar a cola para enviar invitaciones después
                   if (onQueueAdd) onQueueAdd(payload);
                 } else {
-                  try{ await groupsService.agregarMiembro(grupoId, payload); cargar(); }catch(err){console.error('add member',err)}
+                  // Modo editar: enviar invitación directamente (no agregar como miembro)
+                  try{ 
+                    await groupsService.invitarMiembro(grupoId, payload); 
+                    cargar(); 
+                  }catch(err){console.error('invite member',err)}
                 }
                 setSearchTerm(''); setSearchResults([]);
                 }}
@@ -162,10 +167,20 @@ export default function GroupMembersPanel({ grupoId, onQueueAdd, queuedMembers =
 
       {(!grupoId) ? (
         <div>
-          <div>Estás creando un grupo. Los miembros se pueden agregar en borrador y se guardarán al crear el grupo.</div>
+          <div style={{
+            padding: '0.75rem 1rem',
+            background: 'var(--color-panel)',
+            borderRadius: '8px',
+            border: '1px dashed var(--color-shadow)',
+            color: 'var(--color-text-secondary)',
+            fontSize: '0.9rem',
+            marginBottom: '1rem'
+          }}>
+            <strong>📧 Sistema de invitaciones:</strong> Los usuarios seleccionados recibirán una invitación para unirse al grupo cuando lo crees. Podrán aceptar o rechazar la invitación desde su panel de notificaciones.
+          </div>
           {queuedMembers.length > 0 && (
             <div style={{marginTop:8}}>
-              <strong>Miembros en borrador:</strong>
+              <strong>Invitaciones pendientes de enviar:</strong>
               <ul className="member-list" style={{marginTop:8}}>
                 {queuedMembers.map((m,i) => {
                   const full = getFullName(m);
@@ -174,7 +189,24 @@ export default function GroupMembersPanel({ grupoId, onQueueAdd, queuedMembers =
                   return (
                   <li key={`qm-${i}`} className="member-item">
                     <div className="member-avatar">
-                        {m.foto_perfil ? <img src={makeFotoUrlWithProxy(m.foto_perfil)} alt="avatar" /> : <div className="avatar-placeholder" />}
+                        {m.foto_perfil ? (
+                          <img src={makeFotoUrlWithProxy(m.foto_perfil)} alt="avatar" style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }} />
+                        ) : (
+                          <div style={{
+                            width: '40px',
+                            height: '40px',
+                            borderRadius: '50%',
+                            background: 'var(--color-primary)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            color: 'white',
+                            fontWeight: '600',
+                            fontSize: '1rem'
+                          }}>
+                            {(full || 'U')[0].toUpperCase()}
+                          </div>
+                        )}
                       </div>
                     <div className="member-meta">
                       <div className="member-name">{full}</div>
@@ -199,17 +231,58 @@ export default function GroupMembersPanel({ grupoId, onQueueAdd, queuedMembers =
         <div>No hay miembros aún.</div>
       ) : (
         <ul className="member-list">
-          {miembros.map(m => {
+          {miembros.map((m, idx) => {
             const full = getFullName(m);
             const edad = m.edad || m.age || calcAge(m.fecha_nacimiento || m.fechaNacimiento || m.fechaNac || m.fecha);
             const genero = m.genero || m.gender || m.sexo;
+            const estadoInv = m.estado_invitacion || m.estado || 'aceptada';
+            const esInvitacion = m.es_invitacion === true;
+            
+            // Colores para estados de invitación
+            const estadoStyles = {
+              pendiente: { bg: '#fff3cd', color: '#856404', label: 'Pendiente' },
+              rechazada: { bg: '#f8d7da', color: '#721c24', label: 'Rechazada' },
+              aceptada: { bg: '#d4edda', color: '#155724', label: 'Activo' },
+              activo: { bg: '#d4edda', color: '#155724', label: 'Activo' }
+            };
+            const estilo = estadoStyles[estadoInv] || estadoStyles.aceptada;
+            
             return (
-            <li key={m.id_grupo_miembro || m.id || m._id} className="member-item">
+            <li key={m.id_grupo_miembro || m.id_invitacion || m.id || `member-${idx}`} className="member-item" style={{ opacity: esInvitacion ? 0.8 : 1 }}>
               <div className="member-avatar">
-                {m.foto_perfil ? <img src={makeFotoUrlWithProxy(m.foto_perfil)} alt="avatar" /> : <div className="avatar-placeholder" />}
+                {m.foto_perfil ? (
+                  <img src={makeFotoUrlWithProxy(m.foto_perfil)} alt="avatar" style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }} />
+                ) : (
+                  <div style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '50%',
+                    background: esInvitacion ? '#ff9800' : 'var(--color-primary)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: 'white',
+                    fontWeight: '600',
+                    fontSize: '1rem'
+                  }}>
+                    {(full || 'U')[0].toUpperCase()}
+                  </div>
+                )}
               </div>
               <div className="member-meta">
-                <div className="member-name">{full}</div>
+                <div className="member-name" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  {full}
+                  <span style={{
+                    fontSize: '0.7rem',
+                    padding: '2px 8px',
+                    borderRadius: '10px',
+                    background: estilo.bg,
+                    color: estilo.color,
+                    fontWeight: '500'
+                  }}>
+                    {estilo.label}
+                  </span>
+                </div>
                 <div className="member-email">{m.correo || m.email}</div>
               </div>
               <div className="member-extra">
@@ -217,13 +290,21 @@ export default function GroupMembersPanel({ grupoId, onQueueAdd, queuedMembers =
                 { edad && <div className="member-age">{edad} años</div> }
               </div>
               <div className="member-actions">
-                <select value={m.rol_grupo || m.rol || 'participante'} onChange={e=>cambiarRol(m.id_grupo_miembro || m.id || m._id, e.target.value)}>
-                  <option value="facilitador">Facilitador</option>
-                  <option value="co_facilitador">Co-facilitador</option>
-                  <option value="participante">Participante</option>
-                  <option value="observador">Observador</option>
-                </select>
-                <button className="member-action danger" onClick={() => eliminar(m.id_grupo_miembro || m.id || m._id)}>Eliminar</button>
+                {!esInvitacion ? (
+                  <>
+                    <select value={m.rol_grupo || m.rol || 'participante'} onChange={e=>cambiarRol(m.id_grupo_miembro || m.id || m._id, e.target.value)}>
+                      <option value="facilitador">Facilitador</option>
+                      <option value="co_facilitador">Co-facilitador</option>
+                      <option value="participante">Participante</option>
+                      <option value="observador">Observador</option>
+                    </select>
+                    <button className="member-action danger" onClick={() => eliminar(m.id_grupo_miembro || m.id || m._id)}>Eliminar</button>
+                  </>
+                ) : (
+                  <span style={{ fontSize: '0.8rem', color: 'var(--color-text-secondary)' }}>
+                    {estadoInv === 'pendiente' ? 'Esperando respuesta' : 'Invitación rechazada'}
+                  </span>
+                )}
               </div>
             </li>
           )})}

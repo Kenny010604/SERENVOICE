@@ -259,7 +259,6 @@ export default function Grupos() {
                         <>
                           <Link 
                             to={`/grupos/${gid}/editar`} 
-                            className="auth-button" 
                             style={{
                               flex:1,
                               textAlign:'center',
@@ -268,8 +267,15 @@ export default function Grupos() {
                               display:'flex',
                               alignItems:'center',
                               justifyContent:'center',
-                              gap:'0.5rem'
+                              gap:'0.5rem',
+                              background:'var(--color-primary)',
+                              color:'white',
+                              borderRadius:'8px',
+                              fontWeight:'500',
+                              transition:'background 0.2s'
                             }}
+                            onMouseEnter={(e) => e.currentTarget.style.background = 'var(--color-primary-hover)'}
+                            onMouseLeave={(e) => e.currentTarget.style.background = 'var(--color-primary)'}
                           >
                             <FaEdit /> Editar
                           </Link>

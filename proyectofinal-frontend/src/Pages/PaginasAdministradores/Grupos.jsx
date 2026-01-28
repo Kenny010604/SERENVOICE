@@ -6,6 +6,7 @@ import { FaUserFriends, FaChartBar, FaUsers, FaClipboardList, FaPlus, FaDownload
 import apiClient from '../../services/apiClient';
 import api from "../../config/api";
 import PageCard from "../../components/Shared/PageCard";
+import ConfirmDialog from "../../components/Shared/ConfirmDialog";
 import GrupoStatsModal from "../../components/Administrador/GrupoStatsModal";
 import MiembrosModal from "../../components/Administrador/MiembrosModal";
 import ActividadesModal from "../../components/Administrador/ActividadesModal";
@@ -29,6 +30,7 @@ export default function Grupos() {
   const [msg, setMsg] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(15);
+  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, type: 'danger', title: '', message: '', onConfirm: null });
   const navigate = useNavigate();
 
   const cargar = async () => {
@@ -102,8 +104,18 @@ export default function Grupos() {
     }
   };
 
+  const confirmarEliminarMiembro = (miembro) => {
+    setConfirmDialog({
+      isOpen: true,
+      type: 'danger',
+      title: 'Eliminar miembro',
+      message: `¿Estás seguro de eliminar a ${miembro.nombre || 'este usuario'} del grupo?`,
+      onConfirm: () => eliminarMiembro(miembro.id_usuario || miembro.id)
+    });
+  };
+
   const eliminarMiembro = async (idUsuario) => {
-    if (!window.confirm('¿Estás seguro de eliminar este miembro del grupo?')) return;
+    setConfirmDialog(prev => ({ ...prev, isOpen: false }));
     try {
       await apiClient.delete(api.endpoints.grupos.eliminarMiembro(selectedGrupo.id_grupo || selectedGrupo.id, idUsuario));
       setMsg('Miembro eliminado correctamente');
@@ -134,8 +146,18 @@ export default function Grupos() {
     }
   };
 
+  const confirmarEliminarActividad = (actividad) => {
+    setConfirmDialog({
+      isOpen: true,
+      type: 'danger',
+      title: 'Eliminar actividad',
+      message: `¿Estás seguro de eliminar la actividad "${actividad.titulo || 'esta actividad'}"?`,
+      onConfirm: () => eliminarActividad(actividad.id_actividad || actividad.id)
+    });
+  };
+
   const eliminarActividad = async (idActividad) => {
-    if (!window.confirm('¿Estás seguro de eliminar esta actividad?')) return;
+    setConfirmDialog(prev => ({ ...prev, isOpen: false }));
     try {
       await apiClient.delete(api.endpoints.grupos.eliminarActividad(idActividad));
       setMsg('Actividad eliminada correctamente');
@@ -587,7 +609,7 @@ export default function Grupos() {
           miembros={miembros}
           loading={loadingMiembros}
           onClose={() => setShowMiembrosModal(false)}
-          onEliminarMiembro={eliminarMiembro}
+          onEliminarMiembro={confirmarEliminarMiembro}
           onCambiarRol={cambiarRolMiembro}
         />
 
@@ -597,7 +619,18 @@ export default function Grupos() {
           actividades={actividades}
           loading={loadingActividades}
           onClose={() => setShowActividadesModal(false)}
-          onEliminarActividad={eliminarActividad}
+          onEliminarActividad={confirmarEliminarActividad}
+        />
+
+        <ConfirmDialog
+          isOpen={confirmDialog.isOpen}
+          onClose={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+          onConfirm={confirmDialog.onConfirm}
+          title={confirmDialog.title}
+          message={confirmDialog.message}
+          type={confirmDialog.type}
+          confirmText="Eliminar"
+          cancelText="Cancelar"
         />
       </div>
     </div>

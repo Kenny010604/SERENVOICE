@@ -5,22 +5,22 @@ from typing import List, Dict
 try:
 	from groq import Groq
 except Exception:
-	Groq = None  # allow import even if package missing
+	Groq = None  # permitir importación aunque el paquete no esté instalado
 
 
 def strip_markdown_json(text: str) -> str:
-	"""Remove markdown code fences from JSON response"""
+	"""Elimina los bloques de código markdown de la respuesta JSON"""
 	pattern = r'```(?:json)?\s*([\s\S]*?)\s*```'
 	match = re.search(pattern, text)
 	return match.group(1).strip() if match else text.strip()
 
 
 def generate_recommendations_with_groq(payload: Dict, recent_recommendations: List[Dict] = None) -> List[Dict]:
-	"""Generate recommendations using Groq Llama 3.1 model.
+	"""Genera recomendaciones usando el modelo Groq Llama 3.1.
 
-	payload should include keys like: emotions (list), features (dict), summary strings, etc.
-	recent_recommendations: list of recent user recommendations to avoid repetition
-	Returns a list of dicts with keys: tipo_recomendacion, contenido.
+	payload debe incluir claves como: emotions (lista), features (diccionario), cadenas de resumen, etc.
+	recent_recommendations: lista de recomendaciones recientes del usuario para evitar repetición
+	Retorna una lista de diccionarios con claves: tipo_recomendacion, contenido.
 	"""
 	api_key = os.getenv("GROQ_API_KEY")
 	# Mostrar presencia y una versión enmascarada (no imprimir la clave completa)

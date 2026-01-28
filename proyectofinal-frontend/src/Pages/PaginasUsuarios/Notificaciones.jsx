@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import notificacionesService from '../../services/notificacionesService';
 import PageCard from '../../components/Shared/PageCard';
+import ConfirmDialog from '../../components/Shared/ConfirmDialog';
 import {
   FaBell,
   FaCheckDouble,
@@ -19,6 +20,7 @@ const Notificaciones = () => {
   const [notificaciones, setNotificaciones] = useState([]);
   const [filter, setFilter] = useState('all'); // all, unread, read
   const [selectedTab, setSelectedTab] = useState('todas'); // todas, urgentes
+  const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, type: 'danger', title: '', message: '', onConfirm: null });
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -98,16 +100,24 @@ const Notificaciones = () => {
 
   const handleDelete = async (e, id) => {
     e.stopPropagation();
-    if (window.confirm('¿Eliminar esta notificación?')) {
-      try {
-        await notificacionesService.deleteNotificacion(id);
-        setNotificaciones(prev =>
-          prev.filter(n => n.id_notificacion !== id)
-        );
-      } catch (error) {
-        console.error('Error al eliminar:', error);
+    const notificacion = notificaciones.find(n => n.id_notificacion === id);
+    setConfirmDialog({
+      isOpen: true,
+      type: 'danger',
+      title: 'Eliminar notificación',
+      message: `¿Estás seguro de eliminar esta notificación?`,
+      onConfirm: async () => {
+        setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+        try {
+          await notificacionesService.deleteNotificacion(id);
+          setNotificaciones(prev =>
+            prev.filter(n => n.id_notificacion !== id)
+          );
+        } catch (error) {
+          console.error('Error al eliminar:', error);
+        }
       }
-    }
+    });
   };
 
   const getPriorityColor = (priority) => {
@@ -290,6 +300,17 @@ const Notificaciones = () => {
           </div>
         )}
         </PageCard>
+
+      <ConfirmDialog
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDialog.onConfirm}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        type={confirmDialog.type}
+        confirmText="Eliminar"
+        cancelText="Cancelar"
+      />
     </div>
   );
 };

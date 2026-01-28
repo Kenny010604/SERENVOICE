@@ -1,27 +1,28 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { 
-  FaTag, 
-  FaAlignLeft, 
-  FaKey, 
-  FaLock, 
-  FaUsers, 
-  FaUser, 
-  FaGlobe, 
-  FaArrowLeft, 
-  FaSave, 
-  FaSpinner,
-  FaPlusCircle,
-  FaInfoCircle,
-  FaClipboardList,
-  FaCheckCircle
-} from 'react-icons/fa';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import groupsService from '../../services/groupsService';
 import authService from '../../services/authService';
 import GroupMembersPanel from '../../components/Grupos/GroupMembersPanel';
 import GroupActivitiesPanel from '../../components/Grupos/GroupActivitiesPanel';
-import '../../global.css';
+import { 
+  FaUserFriends, 
+  FaSave, 
+  FaArrowLeft, 
+  FaInfoCircle, 
+  FaClipboardList, 
+  FaUsers,
+  FaTag,
+  FaAlignLeft,
+  FaKey,
+  FaLock,
+  FaGlobe,
+  FaSpinner,
+  FaCheckCircle,
+  FaPlusCircle,
+  FaUser
+} from 'react-icons/fa';
 import PageCard from '../../components/Shared/PageCard';
+import '../../global.css';
 
 export default function GrupoForm(){
   const { id } = useParams();
@@ -36,14 +37,20 @@ export default function GrupoForm(){
   });
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
+  const [activeTab, setActiveTab] = useState('info');
   const [currentId, setCurrentId] = useState(id && id !== 'nuevo' ? id : null);
-  const [queuedActivities, setQueuedActivities] = useState([]);
   const [queuedMembers, setQueuedMembers] = useState([]);
+  const [queuedActivities, setQueuedActivities] = useState([]);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const [activeTab, setActiveTab] = useState('info');
   const userData = authService.getUser();
   const isEditing = id && id !== 'nuevo';
+
+  // Memoized handlers for queue operations
+  const handleQueueAddActivity = useCallback((a) => setQueuedActivities(q => [...q, a]), []);
+  const handleQueueUpdateActivities = useCallback((newQ) => setQueuedActivities(newQ), []);
+  const handleQueueAddMember = useCallback((m) => setQueuedMembers(q => [...q, m]), []);
+  const handleQueueUpdateMembers = useCallback((newQ) => setQueuedMembers(newQ), []);
 
   useEffect(() => {
     if (isEditing){
@@ -72,18 +79,11 @@ export default function GrupoForm(){
 
   const handleChange = (e) => setForm(f=>({ ...f, [e.target.name]: e.target.value }));
 
-  // Memoized handlers to avoid creating new function identities on every render
-  const handleQueueAddActivity = useCallback((a) => setQueuedActivities(q => [...q, a]), []);
-  const handleQueueUpdateActivities = useCallback((newQ) => setQueuedActivities(newQ), []);
-  const handleQueueAddMember = useCallback((m) => setQueuedMembers(q => [...q, m]), []);
-  const handleQueueUpdateMembers = useCallback((newQ) => setQueuedMembers(newQ), []);
-
   const submit = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     setLoading(true);
     setSuccessMessage('');
     setErrorMessage('');
-    
     try{
       const payload = {
         nombre_grupo: form.nombre,
@@ -93,37 +93,35 @@ export default function GrupoForm(){
         privacidad: form.privacidad,
         max_participantes: form.max_participantes || undefined
       };
-
       if (isEditing) {
         await groupsService.actualizar(id, payload);
         setSuccessMessage('Grupo actualizado exitosamente');
         setTimeout(() => setSuccessMessage(''), 3000);
       } else {
-        // Al crear, añadir la fecha de creación con la fecha/hora actual
+        // Crear grupo y luego agregar miembros/actividades en cola
         const nowIso = new Date().toISOString();
         payload.fecha_creacion = nowIso;
         payload.fechaCreacion = nowIso;
         const res = await groupsService.crear(payload);
         const createdId = res && (res.id_grupo || res.id || res._id);
         if (createdId) {
-          // persist queued members and activities
-          try{
+          // Enviar invitaciones a los miembros en cola (no agregar directamente)
+          try {
             for (const m of queuedMembers) {
-              await groupsService.agregarMiembro(createdId, m);
+              await groupsService.invitarMiembro(createdId, m);
             }
             for (const a of queuedActivities) {
               await groupsService.crearActividad(createdId, a);
             }
-          }catch(e){ console.error('Error al guardar en cola:', e) }
-
-          setQueuedActivities([]);
+          } catch(e) { console.error('Error al enviar invitaciones o crear actividades:', e); }
+          
           setQueuedMembers([]);
+          setQueuedActivities([]);
           setCurrentId(createdId);
           navigate(`/grupos/${createdId}`);
           return;
-        } else {
-          navigate('/grupos');
         }
+        navigate('/grupos');
       }
     }catch(e){
       console.error(e);
@@ -151,6 +149,7 @@ export default function GrupoForm(){
     { id: 'miembros', label: `Miembros${queuedMembers.length > 0 ? ` (${queuedMembers.length})` : ''}`, icon: <FaUsers /> },
   ];
 
+  // Redirigir si no hay usuario autenticado
   if (!userData) return <Navigate to="/login" replace />;
 
   return (
@@ -186,7 +185,7 @@ export default function GrupoForm(){
             </button>
             <div>
               <h2 style={{ margin: 0, color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                {isEditing ? <FaUsers /> : <FaPlusCircle />}
+                {isEditing ? <FaUserFriends /> : <FaPlusCircle />}
                 {isEditing ? 'Editar Grupo' : 'Crear Nuevo Grupo'}
               </h2>
               <p style={{ margin: '0.25rem 0 0', color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
@@ -200,7 +199,6 @@ export default function GrupoForm(){
             type="button" 
             disabled={loading} 
             onClick={submit} 
-            className="auth-button"
             style={{
               padding: '0.75rem 1.5rem',
               borderRadius: '10px',
@@ -209,8 +207,12 @@ export default function GrupoForm(){
               display: 'flex',
               alignItems: 'center',
               gap: '0.5rem',
+              background: 'var(--color-primary)',
+              color: 'white',
+              border: 'none',
               opacity: loading ? 0.7 : 1,
-              cursor: loading ? 'not-allowed' : 'pointer'
+              cursor: loading ? 'not-allowed' : 'pointer',
+              transition: 'all 0.2s ease'
             }}
           >
             {loading ? (
@@ -244,15 +246,15 @@ export default function GrupoForm(){
         )}
         {errorMessage && (
           <div style={{
-            background: 'rgba(244, 67, 54, 0.1)',
-            color: '#f44336',
+            background: 'rgba(255, 107, 107, 0.1)',
+            color: '#ff6b6b',
             padding: '1rem',
             borderRadius: '10px',
             marginBottom: '1rem',
             display: 'flex',
             alignItems: 'center',
             gap: '0.5rem',
-            border: '1px solid rgba(244, 67, 54, 0.3)'
+            border: '1px solid rgba(255, 107, 107, 0.3)'
           }}>
             ✕ {errorMessage}
           </div>
@@ -631,7 +633,6 @@ export default function GrupoForm(){
                 type="button" 
                 disabled={loading} 
                 onClick={submit} 
-                className="auth-button"
                 style={{
                   padding: '0.75rem 1.5rem',
                   borderRadius: '10px',
@@ -640,8 +641,12 @@ export default function GrupoForm(){
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.5rem',
+                  background: 'var(--color-primary)',
+                  color: 'white',
+                  border: 'none',
                   opacity: loading ? 0.7 : 1,
-                  cursor: loading ? 'not-allowed' : 'pointer'
+                  cursor: loading ? 'not-allowed' : 'pointer',
+                  transition: 'all 0.2s ease'
                 }}
               >
                 {loading ? (
