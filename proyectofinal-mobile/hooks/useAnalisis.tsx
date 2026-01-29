@@ -25,7 +25,7 @@ export const useAnalisis = () => {
       }
 
       const response = await API.get(
-        `/api/analisis/history?limit=${limit}`,
+        `/analisis/history?limit=${limit}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -68,7 +68,7 @@ export const useAnalisis = () => {
       }
 
       const response = await API.get(
-        `/api/analisis/${id_analisis}`,
+        `/analisis/${id_analisis}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

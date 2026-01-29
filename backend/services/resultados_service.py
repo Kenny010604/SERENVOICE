@@ -1,8 +1,8 @@
 # backend/services/resultados_service.py
-from models.resultado_analisis import ResultadoAnalisis
-from models.analisis import Analisis
-from models.audio import Audio
-from database.connection import DatabaseConnection
+from backend.models.resultado_analisis import ResultadoAnalisis
+from backend.models.analisis import Analisis
+from backend.models.audio import Audio
+from backend.database.connection import DatabaseConnection
 
 class ResultadosService:
     """Servicio de gestión de resultados de análisis"""

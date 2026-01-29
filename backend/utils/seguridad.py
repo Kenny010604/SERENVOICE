@@ -1,7 +1,7 @@
 # utils/seguridad.py
 """
 Módulo de seguridad para SerenVoice.
-Incluye validación de contraseñas, sanitización de entradas y control de acceso.
+Incluye validación de contraseñas, sanitización de inputs y control de acceso.
 """
 import re
 import bcrypt
@@ -27,7 +27,7 @@ class Seguridad:
         """
         if not email:
             return False
-        # Patrón mejorado para validación de correo electrónico
+        # Patrón mejorado para validación de email
         pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
         return re.match(pattern, email.strip()) is not None
 
@@ -46,7 +46,7 @@ class Seguridad:
         - Al menos un número
         - Opcionalmente un carácter especial
         
-        Retorna:
+        Returns:
             Tuple[bool, str]: (es_valida, mensaje)
         """
         from database.config import Config
@@ -74,7 +74,7 @@ class Seguridad:
         if Config.PASSWORD_REQUIRE_SPECIAL and not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
             errors.append("Debe incluir al menos un carácter especial (!@#$%^&*)")
         
-        # Verificar contraseñas comunes (lista negra básica)
+        # Verificar contraseñas comunes (blacklist básica)
         common_passwords = {
             'password', '12345678', 'qwerty123', 'admin123', 
             'letmein', 'welcome', 'monkey', 'dragon', 'master',
@@ -114,10 +114,10 @@ class Seguridad:
         
         Args:
             password: Contraseña en texto plano
-            rounds: Factor de costo bcrypt (por defecto 12, recomendado para 2024+)
+            rounds: Factor de costo bcrypt (default 12, recomendado para 2024+)
         
-        Retorna:
-            Hash bcrypt como cadena
+        Returns:
+            Hash bcrypt como string
         """
         salt = bcrypt.gensalt(rounds=rounds)
         return bcrypt.hashpw(password.encode('utf-8'), salt).decode('utf-8')
@@ -129,7 +129,7 @@ class Seguridad:
     def verify_password(password: str, hashed: str) -> bool:
         """
         Verifica si la contraseña ingresada coincide con el hash.
-        Implementa comparación de tiempo constante para evitar ataques de tiempo.
+        Implementa comparación de tiempo constante para evitar timing attacks.
         """
         if not password or not hashed:
             return False
@@ -139,12 +139,12 @@ class Seguridad:
             return False
 
     # ----------------------------
-    # LIMPIAR ENTRADA (Prevención XSS)
+    # LIMPIAR INPUT (XSS Prevention)
     # ----------------------------
     @staticmethod
     def sanitize_input(value: str) -> str:
         """
-        Sanitiza entrada para prevenir XSS.
+        Sanitiza input para prevenir XSS.
         Escapa caracteres HTML peligrosos.
         """
         if not value:
@@ -160,7 +160,7 @@ class Seguridad:
         
         Args:
             data: Diccionario con datos
-            fields_to_sanitize: Lista de campos a sanitizar. Si es None, sanitiza todas las cadenas.
+            fields_to_sanitize: Lista de campos a sanitizar. Si es None, sanitiza todos los strings.
         """
         if not isinstance(data, dict):
             return data
@@ -260,7 +260,7 @@ def role_required(required_role):
                     }), 404
                 
                 # Obtener roles desde la tabla rol_usuario (soporta múltiples roles)
-                from models.rol_usuario import RolUsuario
+                from backend.models.rol_usuario import RolUsuario
 
                 try:
                     user_roles = RolUsuario.get_user_roles(user_id)

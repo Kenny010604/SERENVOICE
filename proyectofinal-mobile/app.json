@@ -47,7 +47,7 @@
       "reactCompiler": true
     },
     "extra": {
-      "apiUrl": "http://localhost:5000",
+      "apiUrl": "http://192.168.1.27:5000",
       "googleClientId": "11587771642-015ng6us09ecc6d38lgsc4qhq8d4bjub.apps.googleusercontent.com",
       "environment": "development",
       "router": {},

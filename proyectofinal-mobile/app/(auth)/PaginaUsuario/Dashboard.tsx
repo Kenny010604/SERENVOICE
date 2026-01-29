@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -11,9 +11,11 @@ import {
 } from 'react-native';
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { API_URL, ApiEndpoints } from '../../../constants';
+import { colors } from '../../../constants/theme';
 import { LinearGradient } from 'expo-linear-gradient';
+import NotificacionesWidget from '../../../components/NotificacionesWidget';
 
 interface UserData {
   id_usuario?: number;
@@ -156,7 +158,7 @@ export default function Dashboard() {
         return;
       }
 
-      const response = await fetch(`${API_URL}${ApiEndpoints.AUTH.VERIFY}`, {
+      const response = await fetch(`${API_URL}/api${ApiEndpoints.AUTH.VERIFY}`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -272,6 +274,17 @@ export default function Dashboard() {
     cargarTodo();
   }, []);
 
+  // 🔄 Actualizar datos cada vez que la pantalla recibe foco
+  useFocusEffect(
+    useCallback(() => {
+      const recargarDatos = async () => {
+        await fetchUserData();
+        await cargarDatosActividad();
+      };
+      recargarDatos();
+    }, [])
+  );
+
   const handleLogout = async () => {
     Alert.alert(
       "Cerrar Sesión",
@@ -305,7 +318,7 @@ export default function Dashboard() {
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         {/* Header de Bienvenida */}
         <LinearGradient
-          colors={['#1e3c72', '#2a5298', '#4a90e2']}
+          colors={[colors.gradient.start, colors.gradient.middle, colors.gradient.end]}
           style={styles.header}
         >
           <View style={styles.headerContent}>
@@ -327,9 +340,12 @@ export default function Dashboard() {
             </TouchableOpacity>
           </View>
 
-          <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
-            <Ionicons name="log-out-outline" size={24} color="#fff" />
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            <NotificacionesWidget />
+            <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
+              <Ionicons name="log-out-outline" size={24} color="#fff" />
+            </TouchableOpacity>
+          </View>
         </LinearGradient>
 
         {/* Resumen de Actividad */}
@@ -646,21 +662,21 @@ export default function Dashboard() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#0f2537",
+    backgroundColor: colors.background.primary,
   },
   container: {
     flex: 1,
-    backgroundColor: "#0f2537",
+    backgroundColor: colors.background.primary,
   },
   loader: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#0f2537",
+    backgroundColor: colors.background.primary,
   },
   loaderText: {
     marginTop: 10,
-    color: "#b8c5d0",
+    color: colors.text.secondary,
     fontSize: 16,
   },
   header: {
@@ -675,6 +691,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexWrap: 'wrap',
     gap: 15,
+    marginBottom: 15,
   },
   headerLeft: {
     flex: 1,
@@ -683,32 +700,35 @@ const styles = StyleSheet.create({
   welcomeTitle: {
     fontSize: 22,
     fontWeight: "700",
-    color: "#fff",
+    color: colors.text.primary,
     marginBottom: 6,
   },
   welcomeSubtitle: {
     fontSize: 14,
-    color: "#b8c5d0",
+    color: colors.text.secondary,
     lineHeight: 20,
   },
   newAnalysisButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#4dd4ac',
+    backgroundColor: colors.accent.primary,
     paddingVertical: 12,
     paddingHorizontal: 18,
     borderRadius: 10,
   },
   newAnalysisText: {
-    color: '#fff',
+    color: colors.background.primary,
     fontWeight: '600',
     fontSize: 14,
   },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    justifyContent: 'flex-end',
+  },
   logoutButton: {
-    position: 'absolute',
-    top: 50,
-    right: 20,
     backgroundColor: "rgba(255, 255, 255, 0.2)",
     padding: 8,
     borderRadius: 8,
@@ -726,10 +746,10 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#fff",
+    color: colors.text.primary,
   },
   card: {
-    backgroundColor: "#1a3a52",
+    backgroundColor: colors.background.card,
     borderRadius: 15,
     padding: 20,
     marginBottom: 15,
@@ -738,6 +758,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 3.84,
+    borderWidth: 1,
+    borderColor: colors.border.light,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -748,7 +770,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#fff",
+    color: colors.text.primary,
   },
   analysisContent: {
     flexDirection: 'row',
@@ -774,20 +796,20 @@ const styles = StyleSheet.create({
   },
   dateText: {
     fontSize: 14,
-    color: '#b8c5d0',
+    color: colors.text.secondary,
   },
   emptyState: {
     alignItems: 'center',
     paddingVertical: 15,
   },
   emptyText: {
-    color: '#6c8ba3',
+    color: colors.text.muted,
     fontSize: 14,
     marginTop: 10,
     marginBottom: 15,
   },
   primaryButton: {
-    backgroundColor: '#4dd4ac',
+    backgroundColor: colors.accent.primary,
     paddingVertical: 12,
     borderRadius: 10,
     alignItems: 'center',
@@ -795,7 +817,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryButtonText: {
-    color: '#fff',
+    color: colors.background.primary,
     fontWeight: '600',
     fontSize: 14,
   },
@@ -807,11 +829,11 @@ const styles = StyleSheet.create({
   },
   indicatorCard: {
     flex: 1,
-    backgroundColor: '#0f2537',
+    backgroundColor: colors.background.secondary,
     borderRadius: 10,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#2a4a62',
+    borderColor: colors.border.light,
   },
   indicatorHeader: {
     flexDirection: 'row',
@@ -821,7 +843,7 @@ const styles = StyleSheet.create({
   },
   indicatorLabel: {
     fontSize: 12,
-    color: '#b8c5d0',
+    color: colors.text.secondary,
     fontWeight: '500',
   },
   indicatorValue: {
@@ -831,7 +853,7 @@ const styles = StyleSheet.create({
   },
   indicatorBar: {
     height: 4,
-    backgroundColor: '#2a4a62',
+    backgroundColor: colors.border.light,
     borderRadius: 2,
     overflow: 'hidden',
   },
@@ -851,7 +873,7 @@ const styles = StyleSheet.create({
   },
   confidenceText: {
     fontSize: 13,
-    color: '#4dd4ac',
+    color: colors.accent.primary,
     fontWeight: '500',
   },
   dateRow: {
@@ -866,7 +888,7 @@ const styles = StyleSheet.create({
   },
   dateRowText: {
     fontSize: 13,
-    color: '#4dd4ac',
+    color: colors.accent.primary,
     fontWeight: '500',
   },
   statsGrid: {
@@ -879,16 +901,16 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: 32,
     fontWeight: '700',
-    color: '#4dd4ac',
+    color: colors.accent.primary,
   },
   statLabel: {
     fontSize: 12,
-    color: '#b8c5d0',
+    color: colors.text.secondary,
     marginTop: 4,
   },
   divider: {
     height: 1,
-    backgroundColor: '#2a4a62',
+    backgroundColor: colors.border.light,
     marginVertical: 15,
   },
   actionsContainer: {
@@ -900,14 +922,14 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 14,
     paddingHorizontal: 15,
-    backgroundColor: '#0f2537',
+    backgroundColor: colors.background.secondary,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#2a4a62',
+    borderColor: colors.border.light,
   },
   actionButtonText: {
     flex: 1,
-    color: '#fff',
+    color: colors.text.primary,
     fontSize: 14,
   },
   quickAccessGrid: {
@@ -917,7 +939,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   quickCard: {
-    backgroundColor: '#1a3a52',
+    backgroundColor: colors.background.card,
     borderRadius: 12,
     padding: 15,
     alignItems: 'center',
@@ -927,6 +949,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.2,
     shadowRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.border.light,
   },
   quickIconContainer: {
     width: 60,
@@ -939,7 +963,7 @@ const styles = StyleSheet.create({
   quickCardTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: colors.text.primary,
     textAlign: 'center',
   },
   profileGrid: {
@@ -953,21 +977,21 @@ const styles = StyleSheet.create({
   profileItem: {
     flex: 1,
     borderBottomWidth: 1,
-    borderBottomColor: '#2a4a62',
+    borderBottomColor: colors.border.light,
     paddingBottom: 12,
   },
   profileLabel: {
     fontSize: 12,
-    color: '#b8c5d0',
+    color: colors.text.secondary,
     marginBottom: 4,
   },
   profileValue: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#fff',
+    color: colors.text.primary,
   },
   editButton: {
-    backgroundColor: '#4a90e2',
+    backgroundColor: colors.accent.primary,
     paddingVertical: 14,
     borderRadius: 10,
     flexDirection: 'row',
@@ -976,7 +1000,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   editButtonText: {
-    color: '#fff',
+    color: colors.background.primary,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -984,12 +1008,12 @@ const styles = StyleSheet.create({
     padding: 20,
     alignItems: 'center',
     borderTopWidth: 1,
-    borderTopColor: '#1a3a52',
+    borderTopColor: colors.border.light,
     marginBottom: 20,
   },
   footerText: {
     fontSize: 12,
-    color: '#6c8ba3',
+    color: colors.text.muted,
     textAlign: 'center',
   },
 });

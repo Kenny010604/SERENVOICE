@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import "../../global.css";
 import PageCard from "../../components/Shared/PageCard";
-import { FaFileDownload, FaCalendarAlt } from "react-icons/fa";
+import { FaFileDownload, FaCalendarAlt, FaArrowLeft } from "react-icons/fa";
 
 const ReportesUsuario = () => {
+  const navigate = useNavigate();
   const [range, setRange] = useState({ desde: "", hasta: "" });
   const [msg, setMsg] = useState("");
   const cardRef = useRef(null);
@@ -29,6 +31,36 @@ const ReportesUsuario = () => {
           className="reveal"
           data-revealdelay="60"
         >
+          {/* Botón Volver */}
+          <button
+            onClick={() => navigate(-1)}
+            className="btn-volver"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.5rem",
+              padding: "0.5rem 1rem",
+              background: "var(--color-panel)",
+              border: "1px solid var(--color-border)",
+              borderRadius: "8px",
+              cursor: "pointer",
+              color: "var(--color-text-main)",
+              fontSize: "0.9rem",
+              marginBottom: "1rem",
+              transition: "all 0.2s ease"
+            }}
+            onMouseOver={(e) => {
+              e.currentTarget.style.background = "var(--color-primary)";
+              e.currentTarget.style.color = "white";
+            }}
+            onMouseOut={(e) => {
+              e.currentTarget.style.background = "var(--color-panel)";
+              e.currentTarget.style.color = "var(--color-text-main)";
+            }}
+          >
+            <FaArrowLeft /> Volver
+          </button>
+
           <h2>
             <FaFileDownload /> Mis Reportes
           </h2>

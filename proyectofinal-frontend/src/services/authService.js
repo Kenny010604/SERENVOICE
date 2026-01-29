@@ -121,7 +121,7 @@ const authService = {
           secureLogger.debug('[authService] attempting to close remote session');
           await sesionesService.closeSession(sessionId);
           secureLogger.debug('[authService] remote session closed successfully');
-        } catch (e) {
+        } catch {
           secureLogger.warn("Error cerrando sesión remota");
         }
       } else {
@@ -129,7 +129,7 @@ const authService = {
         try {
           await sesionesService.closeAllSessions();
           secureLogger.debug('[authService] closeAllSessions succeeded');
-        } catch (e) {
+        } catch {
           secureLogger.warn('[authService] closeAllSessions failed');
         }
       }
@@ -140,7 +140,7 @@ const authService = {
       // Limpiar rate limiter del login
       try {
         sessionStorage.removeItem('login_attempts');
-      } catch (e) {
+      } catch {
         // Ignorar errores de limpieza
       }
       

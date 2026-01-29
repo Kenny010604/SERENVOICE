@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaUser, FaBell, FaDesktop, FaHistory } from "react-icons/fa";
+import { FaUser, FaBell, FaDesktop, FaHistory, FaArrowLeft } from "react-icons/fa";
 import "../../global.css";
 import PageCard from "../../components/Shared/PageCard";
 import sesionesService from "../../services/sesionesService";
@@ -65,6 +65,36 @@ const Configuracion = () => {
   return (
     <div className="configuracion-content page-content">
       <PageCard size="xl">
+          {/* Botón Volver */}
+          <button
+            onClick={() => navigate(-1)}
+            className="btn-volver"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.5rem",
+              padding: "0.5rem 1rem",
+              background: "var(--color-panel)",
+              border: "1px solid var(--color-border)",
+              borderRadius: "8px",
+              cursor: "pointer",
+              color: "var(--color-text-main)",
+              fontSize: "0.9rem",
+              marginBottom: "1rem",
+              transition: "all 0.2s ease"
+            }}
+            onMouseOver={(e) => {
+              e.currentTarget.style.background = "var(--color-primary)";
+              e.currentTarget.style.color = "white";
+            }}
+            onMouseOut={(e) => {
+              e.currentTarget.style.background = "var(--color-panel)";
+              e.currentTarget.style.color = "var(--color-text-main)";
+            }}
+          >
+            <FaArrowLeft /> Volver
+          </button>
+
           <h2>Configuración</h2>
           <p style={{ marginBottom: "1.5rem" }}>
             Administra tu perfil y preferencias

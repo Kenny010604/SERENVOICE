@@ -1,5 +1,5 @@
 # backend/models/grupo.py
-from database.connection import DatabaseConnection
+from backend.database.connection import DatabaseConnection
 from datetime import datetime
 import random
 import string
@@ -9,40 +9,28 @@ class Grupo:
     
     @staticmethod
     def create(nombre_grupo, id_facilitador, descripcion=None, tipo_grupo='apoyo', 
-               privacidad='privado', max_participantes=None, codigo_acceso=None):
+               privacidad='privado', max_participantes=None, fecha_inicio=None, fecha_fin=None):
         """Crear un nuevo grupo terapéutico"""
-        # Solo generar código de acceso para grupos privados o por invitación si no se proporciona
-        if privacidad != 'publico' and not codigo_acceso:
-            codigo_acceso = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
-        elif privacidad == 'publico':
-            codigo_acceso = None  # Grupos públicos no necesitan código
+        # Generar código de acceso único
+        codigo_acceso = ''.join(random.choices(string.ascii_uppercase + string.digits, k=8))
         
         query = """
             INSERT INTO grupos 
             (nombre_grupo, descripcion, codigo_acceso, id_facilitador, tipo_grupo, 
-             privacidad, max_participantes)
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
+             privacidad, max_participantes, fecha_inicio, fecha_fin)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
         return DatabaseConnection.execute_query(
             query, 
             (nombre_grupo, descripcion, codigo_acceso, id_facilitador, tipo_grupo, 
-             privacidad, max_participantes),
+             privacidad, max_participantes, fecha_inicio, fecha_fin),
             fetch=False
         )
     
     @staticmethod
     def get_by_id(id_grupo):
-        """Obtener grupo por ID con conteo de miembros y nombre del facilitador"""
-        query = """
-            SELECT g.*, 
-                   u.nombre AS facilitador_nombre,
-                   CONCAT(u.nombre, ' ', u.apellido) AS facilitador_nombre_completo,
-                   (SELECT COUNT(*) FROM grupo_miembros gm 
-                    WHERE gm.id_grupo = g.id_grupo AND gm.activo = 1 AND gm.estado = 'activo') AS total_miembros
-            FROM grupos g
-            LEFT JOIN usuario u ON g.id_facilitador = u.id_usuario
-            WHERE g.id_grupo = %s AND g.activo = 1
-        """
+        """Obtener grupo por ID"""
+        query = "SELECT * FROM grupos WHERE id_grupo = %s AND activo = 1"
         results = DatabaseConnection.execute_query(query, (id_grupo,))
         return results[0] if results else None
     
@@ -55,61 +43,33 @@ class Grupo:
     
     @staticmethod
     def get_by_facilitador(id_facilitador):
-        """Obtener todos los grupos de un facilitador con conteo de miembros"""
+        """Obtener todos los grupos de un facilitador"""
         query = """
-            SELECT g.*, 
-                   (SELECT COUNT(*) FROM grupo_miembros gm 
-                    WHERE gm.id_grupo = g.id_grupo AND gm.activo = 1 AND gm.estado = 'activo') AS total_miembros
-            FROM grupos g
-            WHERE g.id_facilitador = %s AND g.activo = 1 
-            ORDER BY g.fecha_creacion DESC
+            SELECT * FROM grupos 
+            WHERE id_facilitador = %s AND activo = 1 
+            ORDER BY fecha_creacion DESC
         """
         return DatabaseConnection.execute_query(query, (id_facilitador,))
     
     @staticmethod
     def get_all(tipo_grupo=None, privacidad=None):
-        """Obtener todos los grupos con filtros opcionales y conteo de miembros"""
-        query = """
-            SELECT g.*, 
-                   (SELECT COUNT(*) FROM grupo_miembros gm 
-                    WHERE gm.id_grupo = g.id_grupo AND gm.activo = 1 AND gm.estado = 'activo') AS total_miembros
-            FROM grupos g
-            WHERE g.activo = 1
-        """
+        """Obtener todos los grupos con filtros opcionales"""
+        query = "SELECT * FROM grupos WHERE activo = 1"
         params = []
         
         if tipo_grupo:
-            query += " AND g.tipo_grupo = %s"
+            query += " AND tipo_grupo = %s"
             params.append(tipo_grupo)
         
         if privacidad:
-            query += " AND g.privacidad = %s"
+            query += " AND privacidad = %s"
             params.append(privacidad)
         
-        query += " ORDER BY g.fecha_creacion DESC"
+        query += " ORDER BY fecha_creacion DESC"
         
         if params:
             return DatabaseConnection.execute_query(query, tuple(params))
         return DatabaseConnection.execute_query(query)
-    
-    @staticmethod
-    def get_public_groups(user_id):
-        """Obtener grupos públicos con info adicional para el usuario"""
-        query = """
-            SELECT 
-                g.*,
-                u.nombre as nombre_facilitador,
-                (SELECT COUNT(*) FROM grupo_miembros gm WHERE gm.id_grupo = g.id_grupo AND gm.activo = 1 AND gm.estado = 'activo') as total_miembros,
-                CASE WHEN EXISTS(
-                    SELECT 1 FROM grupo_miembros gm 
-                    WHERE gm.id_grupo = g.id_grupo AND gm.id_usuario = %s AND gm.activo = 1
-                ) THEN 1 ELSE 0 END as es_miembro
-            FROM grupos g
-            LEFT JOIN usuario u ON g.id_facilitador = u.id_usuario
-            WHERE g.activo = 1 AND g.privacidad = 'publico'
-            ORDER BY g.fecha_creacion DESC
-        """
-        return DatabaseConnection.execute_query(query, (user_id,))
     
     @staticmethod
     def get_estadisticas(id_grupo=None):
@@ -126,7 +86,7 @@ class Grupo:
     def update(id_grupo, **kwargs):
         """Actualizar grupo"""
         allowed_fields = ['nombre_grupo', 'descripcion', 'tipo_grupo', 'privacidad', 
-                 'max_participantes']
+                         'max_participantes', 'fecha_inicio', 'fecha_fin']
         
         updates = []
         values = []

@@ -3,8 +3,8 @@ import joblib
 import os
 import json
 from datetime import datetime
-from utils.audio_processor import AudioProcessor
-from utils.feature_extractor import FeatureExtractor
+from backend.utils.audio_processor import AudioProcessor
+from backend.utils.feature_extractor import FeatureExtractor
 from sklearn.ensemble import GradientBoostingClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.model_selection import train_test_split
@@ -83,35 +83,47 @@ class AudioService:
             else:
                 emotions, confidence = self._analyze_heuristic(features)
 
-            # Retornar resultados
-            return {
-                'emotions': emotions,
-                'confidence': float(confidence),
-                'features': self._get_feature_summary(features)
+            # Retornar resultados con formato correcto
+            result = {
+                'success': True,
+                'data': {
+                    'emotions': emotions,
+                    'confidence': float(confidence),
+                    'features': self._get_feature_summary(features)
+                }
             }
+            
+            print(f"[DEBUG] AudioService retornando: emotions count={len(emotions)}, confidence={confidence}")
+            if emotions:
+                print(f"[DEBUG] Primera emoción: {emotions[0]}")
+            
+            return result
         
         except Exception as e:
             import traceback
             traceback.print_exc()
-            raise Exception(f"Error en análisis: {str(e)}")
+            return {
+                'success': False,
+                'error': f"Error en análisis: {str(e)}"
+            }
 
     # ============================================================
     # ANÁLISIS CON MODELO
     # ============================================================
     def _analyze_with_model(self, features):
         try:
-            print(f"[DEPURACIÓN] Analizando con modelo IA...")
-            print(f"[DEPURACIÓN] Tamaño de features: {len(features)}")
-            print(f"[DEPURACIÓN] Primeros 5 features: {features[:5]}")
+            print(f"[DEBUG] Analizando con modelo IA...")
+            print(f"[DEBUG] Features shape: {len(features)}")
+            print(f"[DEBUG] Primeros 5 features: {features[:5]}")
             
-            # Convertir features a arreglo 2D
+            # Convertir features a array 2D
             features_array = np.array(features).reshape(1, -1)
             features_scaled = self.scaler.transform(features_array)
             
             # Obtener predicciones
             predictions = self.model.predict_proba(features_scaled)[0]
             
-            print(f"[DEPURACIÓN] Predicciones sin procesar: {predictions}")
+            print(f"[DEBUG] Predicciones raw: {predictions}")
             
             # Mapear a nombres de emociones en español
             emotion_map = {
@@ -133,18 +145,24 @@ class AudioService:
             }
             
             emotions = []
+            print(f"[DEBUG] label_encoder.classes_: {list(self.label_encoder.classes_)}")
+            print(f"[DEBUG] predictions length: {len(predictions)}")
+            
             for i, emotion_key in enumerate(self.label_encoder.classes_):
                 emotion_name = emotion_map.get(emotion_key, emotion_key.capitalize())
+                prob_value = float(predictions[i] * 100)
                 emotions.append({
                     "name": emotion_name,
-                    "value": round(float(predictions[i] * 100), 1),
+                    "value": round(prob_value, 1),
                     "color": color_map.get(emotion_name, '#888888')
                 })
+                print(f"[DEBUG] Emoción {i}: {emotion_key} → {emotion_name} = {prob_value:.1f}%")
             
             emotions.sort(key=lambda x: x['value'], reverse=True)
             confidence = float(np.max(predictions))
             
-            print(f"[DEPURACIÓN] Predicción exitosa - Emoción dominante: {emotions[0]['name']} ({confidence*100:.1f}%)")
+            print(f"[DEBUG] Total emociones creadas: {len(emotions)}")
+            print(f"[DEBUG] Predicción exitosa - Emoción dominante: {emotions[0]['name']} ({confidence*100:.1f}%)")
             
             return emotions, confidence
         
@@ -207,7 +225,7 @@ class AudioService:
         }
 
     # ============================================================
-    # FUNCIÓN PARA GUARDAR MUESTRA DESDE RUTAS
+    # NUEVA FUNCIÓN PARA GUARDAR MUESTRA DESDE ROUTES
     # ============================================================
     def save_training_sample(self, audio_db_id, features, emotions, duration):
         """Recibe la muestra desde audio_routes y la guarda en JSON"""
@@ -238,7 +256,7 @@ class AudioService:
                 json.dump(data, f, indent=2)
 
             if len(data) % 100 == 0:
-                print(f"Reentrenamiento automático ({len(data)} muestras)")
+                print(f"Auto-reentrenamiento ({len(data)} muestras)")
                 self.retrain_model()
 
         except Exception as e:
@@ -256,7 +274,7 @@ class AudioService:
                 data = json.load(f)
 
             if len(data) < 50:
-                return {'success': False, 'error': f'Datos insuficientes: {len(data)}/50'}
+                return {'success': False, 'error': f'Insuficientes datos: {len(data)}/50'}
 
             X = np.array([s['features'] for s in data])
             y = np.array([max(range(len(s['emotions'])), key=lambda i: s['emotions'][i]['value']) 

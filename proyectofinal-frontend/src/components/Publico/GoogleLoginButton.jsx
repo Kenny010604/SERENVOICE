@@ -9,12 +9,6 @@ import { GOOGLE_CLIENT_ID } from '../../config/api';
 const GoogleLoginButton = () => {
   const navigate = useNavigate();
 
-  // Si no hay client_id configurado, no renderizar el botón
-  if (!GOOGLE_CLIENT_ID) {
-    secureLogger.debug('[GOOGLE LOGIN] Client ID no configurado, botón oculto');
-    return null;
-  }
-
   const handleGoogleLogin = useGoogleLogin({
     scope: 'openid email profile https://www.googleapis.com/auth/user.birthday.read https://www.googleapis.com/auth/user.gender.read',
     onSuccess: async (tokenResponse) => {
@@ -117,7 +111,7 @@ const GoogleLoginButton = () => {
         } else {
           navigate('/dashboard');
         }
-      } catch (error) {
+      } catch {
         secureLogger.error('[GOOGLE LOGIN] Error en autenticación');
         alert('Error al iniciar sesión con Google. Por favor intenta de nuevo.');
       }
@@ -127,6 +121,12 @@ const GoogleLoginButton = () => {
       alert('Error al conectar con Google. Por favor intenta de nuevo.');
     },
   });
+
+  // Si no hay client_id configurado, no renderizar el botón
+  if (!GOOGLE_CLIENT_ID) {
+    secureLogger.debug('[GOOGLE LOGIN] Client ID no configurado, botón oculto');
+    return null;
+  }
 
   return (
     <button

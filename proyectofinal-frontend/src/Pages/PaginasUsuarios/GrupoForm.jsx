@@ -155,6 +155,36 @@ export default function GrupoForm(){
   return (
     <div className="grupo-form-content page-content">
       <PageCard size="xl">
+        {/* Botón Volver - encima del título */}
+        <button
+          onClick={() => navigate('/grupos?owner=me')}
+          className="btn-volver"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            padding: "0.5rem 1rem",
+            background: "var(--color-panel)",
+            border: "1px solid var(--color-border)",
+            borderRadius: "8px",
+            cursor: "pointer",
+            color: "var(--color-text-main)",
+            fontSize: "0.9rem",
+            marginBottom: "1rem",
+            transition: "all 0.2s ease"
+          }}
+          onMouseOver={(e) => {
+            e.currentTarget.style.background = "var(--color-primary)";
+            e.currentTarget.style.color = "white";
+          }}
+          onMouseOut={(e) => {
+            e.currentTarget.style.background = "var(--color-panel)";
+            e.currentTarget.style.color = "var(--color-text-main)";
+          }}
+        >
+          <FaArrowLeft /> Volver
+        </button>
+
         {/* Header */}
         <div style={{
           display: 'flex',
@@ -164,34 +194,14 @@ export default function GrupoForm(){
           flexWrap: 'wrap',
           gap: '1rem'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <button
-              onClick={() => navigate('/grupos?owner=me')}
-              style={{
-                background: 'var(--color-panel-solid)',
-                border: '1px solid var(--color-shadow)',
-                borderRadius: '10px',
-                padding: '0.6rem',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: 'var(--color-text-main)',
-                transition: 'all 0.2s ease'
-              }}
-              title="Volver a Mis Grupos"
-            >
-              <FaArrowLeft size={18} />
-            </button>
-            <div>
-              <h2 style={{ margin: 0, color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                {isEditing ? <FaUserFriends /> : <FaPlusCircle />}
-                {isEditing ? 'Editar Grupo' : 'Crear Nuevo Grupo'}
-              </h2>
-              <p style={{ margin: '0.25rem 0 0', color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
-                {isEditing ? 'Modifica la información del grupo' : 'Configura los detalles de tu nuevo grupo'}
-              </p>
-            </div>
+          <div>
+            <h2 style={{ margin: 0, color: 'var(--color-text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              {isEditing ? <FaUserFriends /> : <FaPlusCircle />}
+              {isEditing ? 'Editar Grupo' : 'Crear Nuevo Grupo'}
+            </h2>
+            <p style={{ margin: '0.25rem 0 0', color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
+              {isEditing ? 'Modifica la información del grupo' : 'Configura los detalles de tu nuevo grupo'}
+            </p>
           </div>
 
           {/* Botón Guardar en header */}

@@ -1,10 +1,10 @@
 # backend/routes/analisis_routes.py
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from services.analisis_service import AnalisisService
-from utils.helpers import Helpers
-from utils.seguridad import role_required
-from database.connection import DatabaseConnection
+from backend.services.analisis_service import AnalisisService
+from backend.utils.helpers import Helpers
+from backend.utils.seguridad import role_required
+from backend.database.connection import DatabaseConnection
 import traceback
 
 bp = Blueprint('analisis', __name__, url_prefix='/api/analisis')

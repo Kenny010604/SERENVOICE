@@ -1,19 +1,82 @@
 # backend/routes/auth_routes.py
+import hashlib
+import base64
+
 from flask import Blueprint, request, jsonify, Response, current_app
 from flask_jwt_extended import create_access_token, create_refresh_token, jwt_required, get_jwt_identity
 from werkzeug.security import generate_password_hash, check_password_hash
-from database.connection import DatabaseConnection, get_db_connection
-from models.rol import Rol
+from backend.database.connection import DatabaseConnection, get_db_connection
+from backend.models.rol import Rol
 from datetime import datetime, date
 
+
 # Seguridad
-from utils.seguridad import Seguridad
-from utils.security_middleware import limiter, secure_log
-from services.auditoria_service import auditoria
+from backend.utils.seguridad import Seguridad
+from backend.utils.security_middleware import limiter, secure_log
+from backend.services.auditoria_service import auditoria
 
 bp = Blueprint('auth', __name__, url_prefix='/api/auth')
 
 
+def verify_password_dual(stored_hash, provided_password):
+    """
+    Verifica contraseña con soporte para múltiples formatos de hash.
+    Soporta: werkzeug (pbkdf2:sha256) y scrypt manual.
+    
+    Returns:
+        tuple: (bool: es_valida, str: tipo_hash)
+    """
+    if not stored_hash or not provided_password:
+        return False, None
+    
+    # Caso 1: Hash de werkzeug (pbkdf2:sha256 o scrypt de werkzeug)
+    if stored_hash.startswith('pbkdf2:') or stored_hash.startswith('scrypt:32768:8:1$'):
+        try:
+            is_valid = check_password_hash(stored_hash, provided_password)
+            return is_valid, 'werkzeug'
+        except Exception as e:
+            print(f"[HASH] Error verificando con werkzeug: {e}")
+            # Si falla con werkzeug, intentar con scrypt manual
+            pass
+    
+    # Caso 2: Hash scrypt manual (formato: scrypt:32768:8:1$salt$hash)
+    if stored_hash.startswith('scrypt:'):
+        try:
+            # Parsear el hash: scrypt:32768:8:1$salt$hash
+            parts = stored_hash.split('$')
+            
+            if len(parts) >= 3:
+                salt = parts[1]
+                expected_hash = parts[2]
+                
+                # Parámetros scrypt
+                n = 32768  # CPU/memory cost
+                r = 8      # block size
+                p = 1      # parallelization
+                
+                # Generar hash con los mismos parámetros
+                computed_hash = hashlib.scrypt(
+                    provided_password.encode('utf-8'),
+                    salt=salt.encode('utf-8'),
+                    n=n,
+                    r=r,
+                    p=p,
+                    dklen=64  # 64 bytes = 512 bits
+                )
+                
+                # Convertir a hex para comparar
+                computed_hex = computed_hash.hex()
+                
+                is_valid = computed_hex == expected_hash
+                return is_valid, 'scrypt_manual'
+        except Exception as e:
+            print(f"[HASH] Error verificando scrypt manual: {e}")
+            return False, None
+    
+    # Formato desconocido
+    return False, None
+
+#//////////////////////////////////////////////////////////////////////
 # ======================================================
 # 🔶 PROXY DE IMÁGENAS (para evitar bloqueos externos como 429/CORS)
 # Permite al frontend cargar imágenes externas (solo googleusercontent.com)
@@ -23,18 +86,18 @@ bp = Blueprint('auth', __name__, url_prefix='/api/auth')
 def proxy_image():
     url = request.args.get('url')
     if not url:
-        return jsonify({'error': 'Falta el parámetro url'}), 400
+        return jsonify({'error': 'Missing url parameter'}), 400
 
     # Seguridad: permitir solo dominios conocidos (Google user content)
     allowed_hosts = ['googleusercontent.com', 'lh3.googleusercontent.com']
     try:
         lower = url.lower()
     except Exception:
-        return jsonify({'error': 'URL inválida'}), 400
+        return jsonify({'error': 'Invalid url'}), 400
 
     if not any(h in lower for h in allowed_hosts):
         secure_log.warning("Intento de proxy a host no permitido", data={"url": url[:100]})
-        return jsonify({'error': 'Host no permitido'}), 403
+        return jsonify({'error': 'Host not allowed'}), 403
 
     # Fetch the image using urllib to avoid adding external deps
     try:
@@ -46,7 +109,7 @@ def proxy_image():
             return Response(data, mimetype=content_type)
     except Exception as e:
         secure_log.error("Error en proxy de imagen", data={"error": str(e)})
-        return jsonify({'error': 'Error al obtener la imagen'}), 502
+        return jsonify({'error': 'Failed to fetch image'}), 502
 
 
 # ======================================================
@@ -70,11 +133,11 @@ def register():
             fecha_nacimiento = request.form.get('fecha_nacimiento')
             usa_medicamentos = request.form.get('usa_medicamentos', 'false').lower() == 'true'
             foto_perfil_file = request.files.get('foto_perfil')
-            print(f"[DEPURACIÓN] request.files: {request.files}")
+            print(f"[DEBUG] request.files: {request.files}")
             if foto_perfil_file:
-                print(f"[DEPURACIÓN] foto_perfil_file.filename: {foto_perfil_file.filename}")
+                print(f"[DEBUG] foto_perfil_file.filename: {foto_perfil_file.filename}")
             else:
-                print("[DEPURACIÓN] No se recibió foto_perfil_file")
+                print("[DEBUG] No se recibió foto_perfil_file")
         else:
             # Datos JSON (sin foto)
             data = request.get_json()
@@ -317,9 +380,9 @@ def update_profile():
                 if os.path.exists(old_path):
                     try:
                         os.remove(old_path)
-                        print(f"[ACTUALIZAR] Foto anterior eliminada: {old_path}")
+                        print(f"[UPDATE] Foto anterior eliminada: {old_path}")
                     except Exception as e:
-                        print(f"[ACTUALIZAR ERROR] No se pudo eliminar foto: {e}")
+                        print(f"[UPDATE ERROR] No se pudo eliminar foto: {e}")
             foto_perfil_path = None
             actualizar_foto = True
             
@@ -342,9 +405,9 @@ def update_profile():
                     if os.path.exists(old_path):
                         try:
                             os.remove(old_path)
-                            print(f"[ACTUALIZAR] Foto anterior eliminada: {old_path}")
+                            print(f"[UPDATE] Foto anterior eliminada: {old_path}")
                         except Exception as e:
-                            print(f"[ACTUALIZAR ERROR] No se pudo eliminar foto anterior: {e}")
+                            print(f"[UPDATE ERROR] No se pudo eliminar foto anterior: {e}")
                 
                 # Generar nombre único para el archivo
                 unique_filename = f"{uuid.uuid4().hex}.{extension}"
@@ -360,9 +423,9 @@ def update_profile():
                 # Guardar ruta relativa para la BD
                 foto_perfil_path = f"/uploads/perfiles/{unique_filename}"
                 actualizar_foto = True
-                print(f"[ACTUALIZAR] Nueva foto de perfil guardada: {foto_perfil_path}")
+                print(f"[UPDATE] Nueva foto de perfil guardada: {foto_perfil_path}")
             else:
-                print(f"[ACTUALIZAR] Extensión de archivo no permitida: {extension}")
+                print(f"[UPDATE] Extensión de archivo no permitida: {extension}")
 
         # ============================================================
         # 🔵 ACTUALIZAR PERFIL
@@ -424,7 +487,7 @@ def update_profile():
             edad = hoy.year - fecha_dt.year - ((hoy.month, hoy.day) < (fecha_dt.month, fecha_dt.day))
 
         # Obtener roles
-        from models.rol_usuario import RolUsuario
+        from backend.models.rol_usuario import RolUsuario
         user_roles = RolUsuario.get_user_roles(user["id_usuario"])
         roles_list = [r['nombre_rol'] for r in user_roles] if user_roles else []
 
@@ -452,254 +515,245 @@ def update_profile():
 
 
 
-# ======================================================
-# 🟩 INICIO DE SESIÓN
-# ======================================================
 @bp.route('/login', methods=['POST'])
-@limiter.limit("20 per minute, 100 per hour")  # Límite de tasa más permisivo para desarrollo
+@limiter.limit("20 per minute, 100 per hour")
 def login():
+    """Login con soporte dual de hash"""
+    import traceback
+    import hashlib
+    
     client_ip = request.remote_addr
     user_agent = request.headers.get('User-Agent', '')
-    
-    try:
-        # Verificar si la DB está inicializada
-        if not current_app.config.get('DB_CONNECTED', True):
-            secure_log.error("Intento de login con DB desconectada")
-            return jsonify({'success': False, 'error': 'Servicio temporalmente no disponible'}), 503
-        
-        data = request.get_json()
 
+    try:
+        print("\n" + "="*80)
+        print("🔐 LOGIN REQUEST")
+        print("="*80)
+        
+        # Verificar DB
+        if not current_app.config.get('DB_CONNECTED', True):
+            return jsonify({
+                'success': False,
+                'error': 'Servicio temporalmente no disponible'
+            }), 503
+
+        # Obtener datos
+        data = request.get_json(silent=True) or {}
         correo = data.get('correo', '').lower().strip()
         contrasena = data.get('contrasena', '')
-        recordarme = data.get('recordarme', False)  # Parámetro de "Recuérdame"
+        recordarme = data.get('recordarme', False)
+        
+        print(f"📧 Correo: {correo}")
 
         if not correo or not contrasena:
-            return jsonify({'success': False, 'error': 'Correo y contraseña son requeridos'}), 400
+            return jsonify({
+                'success': False,
+                'error': 'Correo y contraseña son requeridos'
+            }), 400
 
+        # Buscar usuario - QUERY SIMPLIFICADA
+        print("🔍 Buscando usuario...")
         with DatabaseConnection.get_connection() as connection:
             cursor = connection.cursor(dictionary=True)
-
-            # Obtener usuario para validación
-            cursor.execute("""
-                SELECT id_usuario, contrasena, email_verificado, auth_provider
+            
+            # Query simple sin alias problemáticos
+            query = """
+                SELECT 
+                    id_usuario,
+                    contrasena,
+                    email_verificado,
+                    auth_provider,
+                    activo,
+                    nombre,
+                    apellido,
+                    correo,
+                    fecha_nacimiento,
+                    usa_medicamentos,
+                    genero,
+                    foto_perfil
                 FROM usuario
-                WHERE correo = %s LIMIT 1
-            """, (correo,))
+                WHERE correo = %s
+                LIMIT 1
+            """
+            
+            print(f"📝 Ejecutando query...")
+            cursor.execute(query, (correo,))
+            user = cursor.fetchone()
 
-            user_auth = cursor.fetchone()
-
-        # Validar login - NO revelar si el usuario existe o no
-        if not user_auth or not check_password_hash(user_auth["contrasena"], contrasena):
-            # Registrar intento fallido en auditoría
-            auditoria.registrar_evento(
-                tipo_evento=auditoria.EVENTO_LOGIN_FALLIDO,
-                descripcion="Credenciales incorrectas",
-                ip_address=client_ip,
-                user_agent=user_agent,
-                exitoso=False
-            )
-            secure_log.warning("Intento de login fallido", data={"correo_hash": hash(correo) % 10000})
+        if not user:
+            print("❌ Usuario no encontrado")
             return jsonify({'success': False, 'error': 'Credenciales incorrectas'}), 401
-        
-        # Verificar si el email está verificado (solo para usuarios locales)
-        if user_auth.get('auth_provider') == 'local' and not user_auth.get('email_verificado'):
+
+        print(f"✅ Usuario encontrado: {user['nombre']}")
+
+        # Validaciones
+        if not user.get('activo', 1):
             return jsonify({
-                'success': False, 
-                'error': 'Por favor, verifica tu correo electrónico antes de iniciar sesión.',
+                'success': False,
+                'error': 'La cuenta se encuentra desactivada'
+            }), 403
+
+        if user.get('auth_provider') == 'google':
+            return jsonify({
+                'success': False,
+                'error': 'Este correo está asociado a una cuenta de Google'
+            }), 401
+
+        # VERIFICACIÓN DE CONTRASEÑA CON SOPORTE DUAL
+        print("🔑 Verificando contraseña...")
+        
+        stored_hash = user.get('contrasena')
+        if not stored_hash:
+            print("❌ Usuario sin contraseña")
+            return jsonify({'success': False, 'error': 'Credenciales incorrectas'}), 401
+
+        password_valid = False
+        hash_type = 'unknown'
+        
+        print(f"📋 Hash almacenado: {stored_hash[:50]}...")
+        
+        # Método 1: Intentar con werkzeug
+        try:
+            if check_password_hash(stored_hash, contrasena):
+                password_valid = True
+                hash_type = 'werkzeug'
+                print("✅ Verificado con werkzeug")
+        except Exception as e:
+            print(f"⚠️ Werkzeug falló: {e}")
+        
+        # Método 2: Si werkzeug falló, intentar scrypt manual
+        if not password_valid and stored_hash.startswith('scrypt:'):
+            print("🔄 Intentando con scrypt manual...")
+            try:
+                parts = stored_hash.split('$')
+                if len(parts) >= 3:
+                    salt = parts[1]
+                    expected_hash = parts[2]
+                    
+                    computed_hash = hashlib.scrypt(
+                        contrasena.encode('utf-8'),
+                        salt=salt.encode('utf-8'),
+                        n=32768,
+                        r=8,
+                        p=1,
+                        dklen=64
+                    )
+                    
+                    if computed_hash.hex() == expected_hash:
+                        password_valid = True
+                        hash_type = 'scrypt_manual'
+                        print("✅ Verificado con scrypt manual")
+                        
+                        # Migrar a werkzeug
+                        print("🔄 Migrando hash...")
+                        nuevo_hash = generate_password_hash(contrasena)
+                        with DatabaseConnection.get_connection() as conn:
+                            cur = conn.cursor()
+                            cur.execute(
+                                "UPDATE usuario SET contrasena = %s WHERE id_usuario = %s",
+                                (nuevo_hash, user['id_usuario'])
+                            )
+                            conn.commit()
+                        print("✅ Hash migrado")
+            except Exception as e:
+                print(f"❌ Error scrypt manual: {e}")
+
+        if not password_valid:
+            print("❌ Contraseña incorrecta")
+            return jsonify({'success': False, 'error': 'Credenciales incorrectas'}), 401
+
+        # Verificar email
+        if user.get('auth_provider') == 'local' and not user.get('email_verificado'):
+            return jsonify({
+                'success': False,
+                'error': 'Por favor verifica tu correo electrónico',
                 'requiresVerification': True
             }), 403
 
-        # Obtener datos completos del usuario SIN la contraseña
-        with DatabaseConnection.get_connection() as connection:
-            cursor = connection.cursor(dictionary=True)
-            
-            cursor.execute("""
-                SELECT id_usuario, nombre, apellido, correo,
-                       fecha_nacimiento, usa_medicamentos, genero, 
-                       auth_provider, foto_perfil, notificaciones
-                FROM usuario
-                WHERE id_usuario = %s LIMIT 1
-            """, (user_auth["id_usuario"],))
-
-            user = cursor.fetchone()
-
-        # Obtener roles del usuario desde rol_usuario
-        from models.rol_usuario import RolUsuario
-        user_roles = RolUsuario.get_user_roles(user["id_usuario"])
+        # Obtener roles
+        from backend.models.rol_usuario import RolUsuario
+        user_roles = RolUsuario.get_user_roles(user['id_usuario'])
         roles_list = [r['nombre_rol'] for r in user_roles] if user_roles else []
 
-        # Edad
+        # Calcular edad
         edad = None
         fecha_nac_str = None
-        if user["fecha_nacimiento"]:
-            fecha_dt = user["fecha_nacimiento"]
+        if user.get('fecha_nacimiento'):
+            fecha_dt = user['fecha_nacimiento']
             if isinstance(fecha_dt, str):
-                fecha_nac_str = fecha_dt
                 fecha_dt = datetime.strptime(fecha_dt, "%Y-%m-%d").date()
-            else:
-                fecha_nac_str = fecha_dt.strftime('%Y-%m-%d')
-
+            fecha_nac_str = fecha_dt.strftime('%Y-%m-%d')
             hoy = date.today()
-            edad = hoy.year - fecha_dt.year - ((hoy.month, hoy.day) < (fecha_dt.month, fecha_dt.day))
+            edad = hoy.year - fecha_dt.year - (
+                (hoy.month, hoy.day) < (fecha_dt.month, fecha_dt.day)
+            )
 
-        # Crear access token y refresh token con tiempos de expiración según "recordarme"
+        # Generar tokens
         from datetime import timedelta
-        
         if recordarme:
-            # Si el usuario marcó "Recuérdame", extender el tiempo de expiración
-            # Access token: 7 días, Refresh token: 30 días
             access_expires = timedelta(days=7)
             refresh_expires = timedelta(days=30)
         else:
-            # Sesión normal: Access token corto, Refresh token 7 días
-            access_expires = timedelta(hours=8)  # 8 horas
+            access_expires = timedelta(hours=8)
             refresh_expires = timedelta(days=7)
-        
-        token = create_access_token(identity=str(user["id_usuario"]), expires_delta=access_expires)
-        refresh_token = create_refresh_token(identity=str(user["id_usuario"]), expires_delta=refresh_expires)
-        
-        # ✅ Registrar login exitoso en auditoría
-        auditoria.registrar_login(
-            id_usuario=user["id_usuario"],
-            ip=client_ip,
-            user_agent=user_agent,
-            exitoso=True
+
+        token = create_access_token(
+            identity=str(user['id_usuario']),
+            expires_delta=access_expires
         )
-        
-        # ✅ Almacenar refresh token en base de datos para persistencia
+        refresh_token = create_refresh_token(
+            identity=str(user['id_usuario']),
+            expires_delta=refresh_expires
+        )
+
+        # Auditoría
         try:
-            from models.refresh_token import RefreshToken
-            from datetime import datetime
-            
-            # Calcular fecha de expiración del refresh token
-            fecha_expiracion_refresh = datetime.now() + refresh_expires
-            
-            # Detectar dispositivo, navegador y SO del user agent
-            ua = request.headers.get('User-Agent', '') or ''
-            import re
-            
-            if re.search(r'Mobile|Android|iPhone|iPad', ua, re.I):
-                dispositivo = 'Mobile'
-            elif re.search(r'Tablet', ua, re.I):
-                dispositivo = 'Tablet'
-            else:
-                dispositivo = 'Desktop'
-
-            if 'Chrome' in ua and 'Edg' not in ua and 'OPR' not in ua:
-                navegador = 'Chrome'
-            elif 'Firefox' in ua:
-                navegador = 'Firefox'
-            elif 'Edg' in ua or 'Edge' in ua:
-                navegador = 'Edge'
-            elif 'OPR' in ua or 'Opera' in ua:
-                navegador = 'Opera'
-            elif 'Safari' in ua and 'Chrome' not in ua:
-                navegador = 'Safari'
-            elif 'MSIE' in ua or 'Trident' in ua:
-                navegador = 'Internet Explorer'
-            else:
-                navegador = ua[:150] if ua else 'Unknown'
-
-            if 'Windows' in ua:
-                sistema_operativo = 'Windows'
-            elif 'Mac OS X' in ua or 'Macintosh' in ua:
-                sistema_operativo = 'macOS'
-            elif 'Android' in ua:
-                sistema_operativo = 'Android'
-            elif 'iPhone' in ua or 'iPad' in ua or 'iOS' in ua:
-                sistema_operativo = 'iOS'
-            elif 'Linux' in ua:
-                sistema_operativo = 'Linux'
-            else:
-                sistema_operativo = 'Unknown'
-            
-            # Obtener IP (respetar proxy headers)
-            xfwd = request.headers.get('X-Forwarded-For', '')
-            if xfwd:
-                ip_addr = xfwd.split(',')[0].strip()
-            else:
-                ip_addr = request.remote_addr
-            
-            # Guardar refresh token en BD
-            RefreshToken.create(
-                id_usuario=user["id_usuario"],
-                token=refresh_token,
-                fecha_expiracion=fecha_expiracion_refresh,
-                es_recordarme=recordarme,
-                dispositivo=dispositivo,
-                navegador=navegador,
-                sistema_operativo=sistema_operativo,
-                ip_address=ip_addr,
-                user_agent=ua[:500] if ua else None
+            auditoria.registrar_login(
+                id_usuario=user['id_usuario'],
+                ip=client_ip,
+                user_agent=user_agent,
+                exitoso=True
             )
-        except Exception as e:
-            secure_log.error("Error almacenando refresh token", data={"error": str(e)})
-            # No fallar el login si falla el almacenamiento del token
-            
-            # Valores por defecto si falla la detección anterior
-            ua = request.headers.get('User-Agent', '') or ''
-            dispositivo = 'Desktop'
-            navegador = 'Unknown'
-            sistema_operativo = 'Unknown'
-            
-            xfwd = request.headers.get('X-Forwarded-For', '')
-            if xfwd:
-                ip_addr = xfwd.split(',')[0].strip()
-            else:
-                ip_addr = request.remote_addr
-        
-        # Crear registro de sesión en la base de datos (reutilizar variables ya calculadas)
-        try:
-            from models.sesion import Sesion
-            from datetime import datetime
-            
-            sesion_result = Sesion.create(
-                user["id_usuario"],
-                'activa',
-                ip_addr,
-                dispositivo,
-                navegador,
-                sistema_operativo,
-                datetime.now(),
-            )
-            # extraer id de sesión creado si está disponible
-            session_id = None
-            try:
-                if isinstance(sesion_result, dict):
-                    session_id = sesion_result.get('last_id') or sesion_result.get('lastid')
-            except Exception:
-                session_id = None
-        except Exception as e:
-            secure_log.error("Error creando sesión", data={"error": str(e)})
+        except:
+            pass
 
-        resp = {
+        print("✅ LOGIN EXITOSO")
+        print("="*80 + "\n")
+
+        return jsonify({
             'success': True,
             'token': token,
-            'refresh_token': refresh_token,  # ✅ Incluir refresh token
+            'refresh_token': refresh_token,
             'user': {
-                'id_usuario': user["id_usuario"],
-                'nombre': user["nombre"],
-                'apellido': user["apellido"],
-                'correo': user["correo"],
+                'id_usuario': user['id_usuario'],
+                'nombre': user['nombre'],
+                'apellido': user['apellido'],
+                'correo': user['correo'],
                 'roles': roles_list,
-                'genero': user["genero"],
+                'genero': user['genero'],
                 'fecha_nacimiento': fecha_nac_str,
                 'edad': edad,
-                'usa_medicamentos': user["usa_medicamentos"],
-                'auth_provider': user.get("auth_provider", "local"),
-                'foto_perfil': user.get("foto_perfil")
+                'usa_medicamentos': user['usa_medicamentos'],
+                'auth_provider': user.get('auth_provider', 'local'),
+                'foto_perfil': user.get('foto_perfil')
             }
-        }
-        # incluir session_id si se obtuvo
-        if 'session_id' not in resp:
-            resp['session_id'] = session_id
-
-        return jsonify(resp)
+        }), 200
 
     except Exception as e:
-        secure_log.error("Error en login", data={"error": str(e)})
-        return jsonify({'success': False, 'error': 'Error interno del servidor'}), 500
-
+        print("\n" + "="*80)
+        print("💥 ERROR EN LOGIN")
+        print("="*80)
+        print(f"❌ Error: {str(e)}")
+        print(f"❌ Tipo: {type(e).__name__}")
+        print("\n📋 Traceback:")
+        traceback.print_exc()
+        print("="*80 + "\n")
+        
+        return jsonify({
+            'success': False,
+            'error': 'Error interno del servidor',
+            'details': str(e)
+        }), 500
 
 # ======================================================
 # 🔄 REFRESH TOKEN
@@ -749,8 +803,8 @@ def google_auth():
     user_agent = request.headers.get('User-Agent', '')
     
     try:
-        from models.usuario import Usuario
-        from models.rol_usuario import RolUsuario
+        from backend.models.usuario import Usuario
+        from backend.models.rol_usuario import RolUsuario
         
         data = request.get_json()
         
@@ -1025,8 +1079,8 @@ def google_auth():
 def google_web_auth():
     """Autenticación con Google OAuth Web usando JWT credential"""
     try:
-        from models.usuario import Usuario
-        from models.rol_usuario import RolUsuario
+        from backend.models.usuario import Usuario
+        from backend.models.rol_usuario import RolUsuario
         import jwt
         import requests
         
@@ -1231,8 +1285,8 @@ def google_web_auth():
 def verify_token():
     """Verificar si el token es válido y obtener datos del usuario"""
     try:
-        from models.usuario import Usuario
-        from models.rol_usuario import RolUsuario
+        from backend.models.usuario import Usuario
+        from backend.models.rol_usuario import RolUsuario
         
         user_id = get_jwt_identity()
         
@@ -1390,6 +1444,76 @@ def resend_verification():
     except Exception as e:
         print(f"[ERROR] Reenvío de verificación: {e}")
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+# Versión pública del endpoint para usuarios no autenticados (pantalla de verificación)
+@bp.route('/resend-verification-public', methods=['POST'])
+@limiter.limit("3 per minute, 10 per hour")
+def resend_verification_public():
+    """Reenviar email de verificación sin autenticación (para pantalla de verificación)"""
+    try:
+        from database.connection import DatabaseConnection
+        from services.email_service import email_service
+        
+        data = request.get_json()
+        correo = data.get('correo', '').lower().strip() if data else None
+        
+        if not correo:
+            return jsonify({'success': False, 'error': 'Correo requerido'}), 400
+        
+        with DatabaseConnection.get_connection() as conn:
+            cursor = conn.cursor(dictionary=True)
+            
+            cursor.execute("""
+                SELECT id_usuario, nombre, correo, email_verificado
+                FROM usuario
+                WHERE correo = %s
+            """, (correo,))
+            
+            user = cursor.fetchone()
+            
+            if not user:
+                # Por seguridad, no revelar si el usuario existe o no
+                return jsonify({
+                    'success': True,
+                    'message': 'Si el correo existe, se enviará un email de verificación'
+                }), 200
+            
+            if user['email_verificado']:
+                return jsonify({'success': False, 'error': 'Email ya verificado'}), 400
+            
+            # Generar nuevo token
+            token = email_service.generar_token()
+            expiracion = email_service.calcular_expiracion(24)
+            
+            # Guardar token
+            cursor.execute("""
+                UPDATE usuario
+                SET token_verificacion = %s,
+                    token_verificacion_expira = %s
+                WHERE id_usuario = %s
+            """, (token, expiracion, user['id_usuario']))
+            
+            conn.commit()
+            
+            # Enviar email
+            email_enviado = email_service.enviar_email_verificacion(
+                user['correo'],
+                user['nombre'],
+                token
+            )
+            
+            if not email_enviado:
+                print(f"[RESEND PUBLIC] Error enviando email a {correo}")
+            
+            return jsonify({
+                'success': True,
+                'message': 'Email de verificación enviado'
+            }), 200
+            
+    except Exception as e:
+        print(f"[ERROR] Reenvío público de verificación: {e}")
+        return jsonify({'success': False, 'error': 'Error al procesar solicitud'}), 500
 
 
 # ======================================================

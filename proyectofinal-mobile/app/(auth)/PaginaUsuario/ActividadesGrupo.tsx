@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, Alert, ActivityIndicator } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useFocusEffect } from 'expo-router';
 import groupsService from '../../../constants/groupsService';
 
 // Definir el tipo de las actividades
@@ -32,6 +32,14 @@ export default function ActividadesGrupo() {
   useEffect(() => {
     cargar();
   }, [id]);
+
+  // 🔄 Auto-refresh cuando se regresa a la pantalla
+  useFocusEffect(
+    useCallback(() => {
+      console.log('📱 ActividadesGrupo: Pantalla enfocada, recargando actividades...');
+      cargar();
+    }, [id])
+  );
 
   // Función para crear una nueva actividad
   const crear = async () => {

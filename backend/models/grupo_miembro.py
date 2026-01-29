@@ -1,5 +1,5 @@
 # backend/models/grupo_miembro.py
-from database.connection import DatabaseConnection
+from backend.database.connection import DatabaseConnection
 from datetime import datetime
 
 class GrupoMiembro:
@@ -29,26 +29,9 @@ class GrupoMiembro:
     
     @staticmethod
     def get_group_members(id_grupo, estado='activo'):
-        """Obtener todos los miembros de un grupo con su último estado emocional"""
+        """Obtener todos los miembros de un grupo"""
         query = """
-            SELECT gm.*, u.nombre, u.apellido, u.correo, u.foto_perfil, u.genero,
-                   u.fecha_nacimiento,
-                   (
-                       SELECT ra.emocion_dominante 
-                       FROM resultado_analisis ra 
-                       JOIN analisis an ON ra.id_analisis = an.id_analisis
-                       JOIN audio au ON an.id_audio = au.id_audio
-                       WHERE au.id_usuario = gm.id_usuario AND ra.activo = 1
-                       ORDER BY ra.fecha_resultado DESC LIMIT 1
-                   ) as ultimo_estado_emocional,
-                   (
-                       SELECT ra.confianza_modelo 
-                       FROM resultado_analisis ra 
-                       JOIN analisis an ON ra.id_analisis = an.id_analisis
-                       JOIN audio au ON an.id_audio = au.id_audio
-                       WHERE au.id_usuario = gm.id_usuario AND ra.activo = 1
-                       ORDER BY ra.fecha_resultado DESC LIMIT 1
-                   ) as confianza_emocion
+            SELECT gm.*, u.nombre, u.apellido, u.correo, u.foto_perfil
             FROM grupo_miembros gm
             JOIN usuario u ON gm.id_usuario = u.id_usuario
             WHERE gm.id_grupo = %s AND gm.activo = 1
@@ -64,28 +47,18 @@ class GrupoMiembro:
     
     @staticmethod
     def get_user_groups(id_usuario, estado='activo'):
-        """Obtener grupos de un usuario con información completa del grupo"""
-        # Query mejorado que incluye descripcion, max_participantes y total_miembros
+        """Obtener grupos de un usuario usando vista optimizada"""
         query = """
-            SELECT 
-                vpg.*,
-                g.descripcion,
-                g.max_participantes,
-                g.privacidad,
-                g.id_facilitador,
-                (SELECT COUNT(*) FROM grupo_miembros gm2 
-                 WHERE gm2.id_grupo = g.id_grupo AND gm2.activo = 1 AND gm2.estado = 'activo') AS total_miembros
-            FROM vista_participacion_grupos vpg
-            JOIN grupos g ON vpg.id_grupo = g.id_grupo
-            WHERE vpg.id_usuario = %s
+            SELECT * FROM vista_participacion_grupos 
+            WHERE id_usuario = %s
         """
         params = [id_usuario]
         
         if estado:
-            query += " AND vpg.estado = %s"
+            query += " AND estado = %s"
             params.append(estado)
         
-        query += " ORDER BY vpg.fecha_ingreso DESC"
+        query += " ORDER BY fecha_ingreso DESC"
         return DatabaseConnection.execute_query(query, tuple(params))
     
     @staticmethod

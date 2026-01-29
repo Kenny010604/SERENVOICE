@@ -33,8 +33,6 @@ export default function DetalleGrupo() {
   const [newActivity, setNewActivity] = useState({ titulo: '', descripcion: '', tipo_actividad: 'tarea', fecha_inicio: '', fecha_fin: '' });
   const [creatingActivity, setCreatingActivity] = useState(false);
   const [editingActivity, setEditingActivity] = useState(null);
-  const [participandoId, setParticipandoId] = useState(null);
-  const [completandoId, setCompletandoId] = useState(null);
   // Member management states
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -43,7 +41,6 @@ export default function DetalleGrupo() {
   const [removingMember, setRemovingMember] = useState(null);
   // Sesiones de voz grupal
   const [sesionVozActiva, setSesionVozActiva] = useState(null);
-  const [loadingSesiones, setLoadingSesiones] = useState(false);
   // Confirmation dialogs
   const [confirmDialog, setConfirmDialog] = useState({ isOpen: false, type: 'danger', title: '', message: '', onConfirm: null });
   const [successMessage, setSuccessMessage] = useState('');
@@ -81,26 +78,22 @@ export default function DetalleGrupo() {
           if (res?.participando) {
             participaciones[act.id_actividad] = res.participacion;
           }
-        } catch (e) {
+        } catch {
           // Ignorar errores individuales
         }
       }
       setMisParticipaciones(participaciones);
-    } catch (e) {
-      console.error(e);
+    } catch {
+      // Error al cargar actividades
     }
   }, [id]);
 
   const cargarSesionVoz = useCallback(async () => {
     try {
-      setLoadingSesiones(true);
       const res = await sesionesGrupalesService.obtenerSesionActiva(id);
       setSesionVozActiva(res?.data || null);
-    } catch (e) {
-      console.error('Error cargando sesión de voz:', e);
+    } catch {
       setSesionVozActiva(null);
-    } finally {
-      setLoadingSesiones(false);
     }
   }, [id]);
 
@@ -127,8 +120,8 @@ export default function DetalleGrupo() {
     }
   };
 
-  const crearActividad = async (e) => {
-    e.preventDefault();
+  const crearActividad = async (_e) => {
+    _e.preventDefault();
     if (!newActivity.titulo.trim()) return;
     
     setCreatingActivity(true);
@@ -174,31 +167,9 @@ export default function DetalleGrupo() {
     setShowNewActivity(true);
   };
 
-  const participarActividad = async (actividadId) => {
-    setParticipandoId(actividadId);
-    try {
-      await groupsService.participarActividad(actividadId, {});
-      await cargarActividades();
-    } catch (e) {
-      console.error(e);
-      setError(e.response?.data?.error || 'Error al registrar participación');
-    } finally {
-      setParticipandoId(null);
-    }
-  };
-
-  const completarActividad = async (participacionId) => {
-    setCompletandoId(participacionId);
-    try {
-      await groupsService.completarParticipacion(participacionId, {});
-      await cargarActividades();
-    } catch (e) {
-      console.error(e);
-      setError('Error al completar la actividad');
-    } finally {
-      setCompletandoId(null);
-    }
-  };
+  // Participar y completar actividades (no se usan actualmente pero se mantienen para futuro)
+  // const participarActividad = async (actividadId) => { ... };
+  // const completarActividad = async (participacionId) => { ... };
 
   // Member search with debounce
   useEffect(() => {
@@ -237,7 +208,13 @@ export default function DetalleGrupo() {
     const uid = usuario.id || usuario.usuario_id || usuario._id || usuario.id_usuario;
     setAddingMember(uid);
     try {
-      const response = await groupsService.invitarMiembro(id, { 
+      await groupsService.invitarMiembro(id, { 
+        usuario_id: uid, 
+        correo: usuario.correo || usuario.email 
+      });
+      setSearchTerm('');
+      setSearchResults([]);
+      await groupsService.invitarMiembro(id, { 
         usuario_id: uid, 
         correo: usuario.correo || usuario.email 
       });
@@ -252,10 +229,7 @@ export default function DetalleGrupo() {
     } finally {
       setAddingMember(null);
     }
-  };
-
-  // Alias para compatibilidad hacia atrás
-  const agregarMiembro = invitarMiembro;
+  }
 
   // Función para abrir diálogo de confirmación para quitar miembro
   const confirmarQuitarMiembro = (miembro) => {

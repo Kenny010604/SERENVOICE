@@ -1,28 +1,17 @@
 // src/config/api.js
-// Configuración de la API para React Native
+// Configuración centralizada de la API para React Native
+// ⚠️ La URL se carga de .env.local (EXPO_PUBLIC_API_URL)
 
-// Para desarrollo local:
-// - En emulador Android: usa 10.0.2.2 en lugar de localhost
-// - En emulador iOS: usa localhost
-// - En dispositivo físico: usa la IP de tu computadora
+import Constants from 'expo-constants';
 
-// URL base del servidor
-const DEV_SERVER_URL = 'http://192.168.54.14:5000';
-const PROD_SERVER_URL = 'https://api.serenvoice.com';
+const expoExtra = Constants.expoConfig?.extra;
 
-const getServerUrl = () => {
-  const isDev = __DEV__;
-  return isDev ? DEV_SERVER_URL : PROD_SERVER_URL;
-};
-
-const getBaseUrl = () => {
-  return `${getServerUrl()}/api`;
-};
+// OBTENER URL DE EXPO_PUBLIC_API_URL (desde .env.local)
+const API_URL = expoExtra?.apiUrl || 'http://localhost:5000';
+const API_BASE = `${API_URL}/api`;
 
 // URL del servidor (sin /api) para health check
-export const API_URL = getServerUrl();
-
-const API_BASE = getBaseUrl();
+export { API_URL };
 
 const api = {
   baseURL: API_BASE,

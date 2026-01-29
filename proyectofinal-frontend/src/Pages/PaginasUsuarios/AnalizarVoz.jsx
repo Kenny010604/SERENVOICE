@@ -26,6 +26,7 @@ import {
   FaSadTear,
   FaSurprise,
   FaFrownOpen,
+  FaArrowLeft,
 } from "react-icons/fa";
 import { FaUserMd, FaDumbbell, FaPray, FaPause, FaCoffee, FaLeaf } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
@@ -404,6 +405,36 @@ const AnalizarVoz = () => {
   return (
     <div className="analizar-voz-content page-content">
       <PageCard size="xl">
+          {/* Botón Volver */}
+          <button
+            onClick={() => navigate(-1)}
+            className="btn-volver"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.5rem",
+              padding: "0.5rem 1rem",
+              background: "var(--color-panel)",
+              border: "1px solid var(--color-border)",
+              borderRadius: "8px",
+              cursor: "pointer",
+              color: "var(--color-text-main)",
+              fontSize: "0.9rem",
+              marginBottom: "1rem",
+              transition: "all 0.2s ease"
+            }}
+            onMouseOver={(e) => {
+              e.currentTarget.style.background = "var(--color-primary)";
+              e.currentTarget.style.color = "white";
+            }}
+            onMouseOut={(e) => {
+              e.currentTarget.style.background = "var(--color-panel)";
+              e.currentTarget.style.color = "var(--color-text-main)";
+            }}
+          >
+            <FaArrowLeft /> Volver
+          </button>
+
           <h2 style={{ marginBottom: 8 }}>Análisis Emocional por Voz con IA</h2>
           <p style={{ color: "var(--color-text-secondary)", marginBottom: 16 }}>
             Graba al menos 5 segundos de tu voz hablando naturalmente. Nuestra IA analizará

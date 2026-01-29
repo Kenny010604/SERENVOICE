@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, memo } from 'react';
+import React, { useState, useMemo, memo } from 'react';
 import PropTypes from 'prop-types';
 import { AlertTriangle, Eye, Filter } from 'lucide-react';
 import ChartWrapper from './ChartWrapper';

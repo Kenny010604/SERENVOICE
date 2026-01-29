@@ -4,7 +4,6 @@ import authService from "../services/authService";
 import secureStorage from "../utils/secureStorage";
 import secureLogger from "../utils/secureLogger";
 import useSessionTimeout from "../hooks/useSessionTimeout";
-import { useNavigate } from "react-router-dom";
 
 // Constantes de configuración
 const SESSION_TIMEOUT_MINUTES = 30;
@@ -100,7 +99,7 @@ export const AuthProvider = ({ children }) => {
     // Intentar logout remoto (también limpiará la sesión en el servidor)
     try {
       await authService.logout();
-    } catch (e) {
+    } catch {
       secureLogger.warn("AuthProvider.logout: falló authService.logout");
     }
 

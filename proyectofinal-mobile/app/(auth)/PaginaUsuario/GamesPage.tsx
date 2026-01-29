@@ -11,6 +11,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
+import { colors } from "../../../constants/theme";
 import { Juego } from "../../../types/juegos.types";
 
 export default function GamePage() {
@@ -24,7 +25,7 @@ export default function GamePage() {
       descripcion: "Ejercicios de respiración guiada para reducir el estrés y la ansiedad",
       duracion_estimada: 5,
       icono: "🫁",
-      color: "#4CAF50",
+      color: colors.emotions.calm,
       nivel_dificultad: "facil",
     },
     {
@@ -34,7 +35,7 @@ export default function GamePage() {
       descripcion: "Resuelve el puzzle numérico para mejorar tu concentración",
       duracion_estimada: 10,
       icono: "🧩",
-      color: "#2196F3",
+      color: colors.accent.primary,
       nivel_dificultad: "medio",
     },
     {
@@ -44,7 +45,7 @@ export default function GamePage() {
       descripcion: "Encuentra los pares y ejercita tu memoria",
       duracion_estimada: 8,
       icono: "🧠",
-      color: "#9C27B0",
+      color: colors.accent.secondary,
       nivel_dificultad: "facil",
     },
     {
@@ -54,7 +55,7 @@ export default function GamePage() {
       descripcion: "Colorea mandalas y relájate mientras estimulas tu creatividad",
       duracion_estimada: 15,
       icono: "🎨",
-      color: "#E91E63",
+      color: colors.emotions.happy,
       nivel_dificultad: "facil",
     },
     {
@@ -64,7 +65,7 @@ export default function GamePage() {
       descripcion: "Crea y cuida tu jardín zen virtual",
       duracion_estimada: 20,
       icono: "🧘",
-      color: "#00BCD4",
+      color: colors.emotions.neutral,
       nivel_dificultad: "medio",
     },
   ];
@@ -83,13 +84,13 @@ export default function GamePage() {
   const getDificultadColor = (dificultad?: string) => {
     switch (dificultad) {
       case "facil":
-        return "#4CAF50";
+        return colors.status.success;
       case "medio":
-        return "#FF9800";
+        return colors.status.warning;
       case "dificil":
-        return "#F44336";
+        return colors.status.error;
       default:
-        return "#9E9E9E";
+        return colors.text.muted;
     }
   };
 
@@ -111,7 +112,7 @@ export default function GamePage() {
       <ScrollView style={styles.container}>
         {/* HEADER */}
         <LinearGradient
-          colors={["#667eea", "#764ba2"]}
+          colors={[colors.gradient.start, colors.gradient.middle, colors.gradient.end]}
           style={styles.header}
         >
           <TouchableOpacity
@@ -135,19 +136,19 @@ export default function GamePage() {
           <Text style={styles.benefitsTitle}>✨ Beneficios de los Juegos</Text>
           <View style={styles.benefitsGrid}>
             <View style={styles.benefitItem}>
-              <Ionicons name="heart" size={24} color="#E91E63" />
+              <Ionicons name="heart" size={24} color={colors.emotions.happy} />
               <Text style={styles.benefitText}>Reduce el estrés</Text>
             </View>
             <View style={styles.benefitItem}>
-              <Ionicons name="happy" size={24} color="#4CAF50" />
+              <Ionicons name="happy" size={24} color={colors.emotions.calm} />
               <Text style={styles.benefitText}>Mejora el ánimo</Text>
             </View>
             <View style={styles.benefitItem}>
-              <Ionicons name="bulb" size={24} color="#FF9800" />
+              <Ionicons name="bulb" size={24} color={colors.status.warning} />
               <Text style={styles.benefitText}>Estimula la mente</Text>
             </View>
             <View style={styles.benefitItem}>
-              <Ionicons name="fitness" size={24} color="#2196F3" />
+              <Ionicons name="fitness" size={24} color={colors.accent.primary} />
               <Text style={styles.benefitText}>Promueve la calma</Text>
             </View>
           </View>
@@ -179,7 +180,7 @@ export default function GamePage() {
                   <Text style={styles.juegoNombre}>{juego.nombre}</Text>
                   <View style={styles.juegoMeta}>
                     <View style={styles.metaItem}>
-                      <Ionicons name="time-outline" size={14} color="#b8c5d0" />
+                      <Ionicons name="time-outline" size={14} color={colors.text.muted} />
                       <Text style={styles.metaText}>
                         {juego.duracion_estimada} min
                       </Text>
@@ -241,11 +242,11 @@ export default function GamePage() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#0f2537",
+    backgroundColor: colors.background.primary,
   },
   container: {
     flex: 1,
-    backgroundColor: "#0f2537",
+    backgroundColor: colors.background.primary,
   },
   header: {
     paddingTop: 60,
@@ -271,13 +272,13 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 28,
     fontWeight: "700",
-    color: "#fff",
+    color: colors.text.primary,
     marginBottom: 8,
     textAlign: "center",
   },
   headerSubtitle: {
     fontSize: 14,
-    color: "#e8e8e8",
+    color: colors.text.secondary,
     textAlign: "center",
     lineHeight: 20,
   },
@@ -288,7 +289,7 @@ const styles = StyleSheet.create({
   benefitsTitle: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#fff",
+    color: colors.text.primary,
     marginBottom: 15,
   },
   benefitsGrid: {
@@ -299,16 +300,18 @@ const styles = StyleSheet.create({
   benefitItem: {
     flex: 1,
     minWidth: "45%",
-    backgroundColor: "#1a3a52",
+    backgroundColor: colors.background.card,
     padding: 15,
     borderRadius: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
+    borderWidth: 1,
+    borderColor: colors.border.light,
   },
   benefitText: {
     fontSize: 13,
-    color: "#b8c5d0",
+    color: colors.text.secondary,
     flex: 1,
   },
   juegosSection: {
@@ -318,14 +321,16 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#fff",
+    color: colors.text.primary,
     marginBottom: 20,
   },
   juegoCard: {
-    backgroundColor: "#1a3a52",
+    backgroundColor: colors.background.card,
     borderRadius: 15,
     padding: 20,
     marginBottom: 15,
+    borderWidth: 1,
+    borderColor: colors.border.light,
   },
   juegoHeader: {
     flexDirection: "row",
@@ -349,7 +354,7 @@ const styles = StyleSheet.create({
   juegoNombre: {
     fontSize: 18,
     fontWeight: "700",
-    color: "#fff",
+    color: colors.text.primary,
     marginBottom: 8,
   },
   juegoMeta: {
@@ -364,7 +369,7 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 12,
-    color: "#b8c5d0",
+    color: colors.text.secondary,
   },
   dificultadBadge: {
     paddingHorizontal: 10,
@@ -377,7 +382,7 @@ const styles = StyleSheet.create({
   },
   juegoDescripcion: {
     fontSize: 14,
-    color: "#b8c5d0",
+    color: colors.text.secondary,
     lineHeight: 20,
     marginBottom: 15,
   },
@@ -393,7 +398,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   playButtonText: {
-    color: "#fff",
+    color: colors.text.primary,
     fontSize: 14,
     fontWeight: "600",
   },
@@ -404,7 +409,7 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 13,
-    color: "#6c8ba3",
+    color: colors.text.muted,
     textAlign: "center",
     lineHeight: 20,
   },

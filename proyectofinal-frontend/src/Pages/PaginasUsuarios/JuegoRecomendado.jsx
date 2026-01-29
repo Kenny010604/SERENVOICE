@@ -1,6 +1,7 @@
 // src/Pages/PaginasUsuarios/JuegoRecomendado.jsx
 import React, { useEffect, useState, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { FaArrowLeft } from 'react-icons/fa';
 import GameHistory from "../../components/Usuario/GameHistory.jsx";
 import { juegosAPI } from "../../services/apiClient";
 import PageCard from "../../components/Shared/PageCard";
@@ -109,6 +110,36 @@ const JuegoRecomendado = () => {
   return (
     <div className="juego-recomendado-content page-content">
       <PageCard size="xl">
+        {/* Botón Volver */}
+        <button
+          onClick={() => navigate(-1)}
+          className="btn-volver"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            padding: "0.5rem 1rem",
+            background: "var(--color-panel)",
+            border: "1px solid var(--color-border)",
+            borderRadius: "8px",
+            cursor: "pointer",
+            color: "var(--color-text-main)",
+            fontSize: "0.9rem",
+            marginBottom: "1rem",
+            transition: "all 0.2s ease"
+          }}
+          onMouseOver={(e) => {
+            e.currentTarget.style.background = "var(--color-primary)";
+            e.currentTarget.style.color = "white";
+          }}
+          onMouseOut={(e) => {
+            e.currentTarget.style.background = "var(--color-panel)";
+            e.currentTarget.style.color = "var(--color-text-main)";
+          }}
+        >
+          <FaArrowLeft /> Volver
+        </button>
+
         {/* Header */}
         <div style={{ textAlign: "center", marginBottom: 30 }}>
           <div style={{ fontSize: "5rem", marginBottom: 10 }}>

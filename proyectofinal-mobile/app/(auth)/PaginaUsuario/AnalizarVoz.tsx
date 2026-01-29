@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   View,
   Text,
@@ -13,6 +13,7 @@ import { Audio } from "expo-av";
 import { Ionicons, FontAwesome5 } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useFocusEffect } from "expo-router";
 import { useAudio } from "../../../hooks/useAudio";
 import { useAuth } from "../../../hooks/useAuth";
 const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -70,6 +71,18 @@ export default function AnalizarVoz() {
       }
     };
   }, []);
+
+  // 🔄 Limpiar análisis anterior cuando la pantalla recibe foco
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        // Limpiar al salir de la pantalla
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+        }
+      };
+    }, [])
+  );
 
   const obtenerFraseAleatoria = () => {
     const randomIndex = Math.floor(Math.random() * FRASES_SUGERIDAS.length);

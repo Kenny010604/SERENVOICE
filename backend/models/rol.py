@@ -1,5 +1,5 @@
 # backend/models/rol.py
-from database.connection import DatabaseConnection
+from backend.database.connection import DatabaseConnection
 
 class Rol:
     """Modelo para la tabla rol"""

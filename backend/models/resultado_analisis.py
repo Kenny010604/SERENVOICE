@@ -1,5 +1,5 @@
 # backend/models/resultado_analisis.py
-from database.connection import DatabaseConnection
+from backend.database.connection import DatabaseConnection
 
 class ResultadoAnalisis:
     """Modelo para la tabla Resultado_analisis"""

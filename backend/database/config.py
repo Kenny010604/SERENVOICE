@@ -45,7 +45,7 @@ class Config:
     DB_CONFIG = {
         'host': os.getenv('DB_HOST', 'localhost'),
         'user': os.getenv('DB_USER', 'root'),
-        'password': os.getenv('DB_PASSWORD', ''),
+        'password': os.getenv('DB_PASSWORD', '1234'),
         'database': os.getenv('DB_NAME', 'serenvoice'),
         'port': int(os.getenv('DB_PORT', 3306)),
         'autocommit': False,
@@ -93,7 +93,8 @@ class Config:
     # RATE LIMITING
     # ============================================
     RATELIMIT_ENABLED = os.getenv('RATELIMIT_ENABLED', 'true').lower() == 'true'
-    RATELIMIT_DEFAULT = os.getenv('RATELIMIT_DEFAULT', '200 per day, 50 per hour')
+    # Límite aumentado para desarrollo: 1000/hora permite polling cada 3-10 segundos
+    RATELIMIT_DEFAULT = os.getenv('RATELIMIT_DEFAULT', '5000 per day, 1000 per hour')
     RATELIMIT_STORAGE_URL = os.getenv('RATELIMIT_STORAGE_URL', 'memory://')
     
     # Límites específicos para endpoints sensibles

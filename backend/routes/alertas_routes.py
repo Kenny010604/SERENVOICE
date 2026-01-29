@@ -1,9 +1,9 @@
 # backend/routes/alertas_routes.py
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from services.alertas_service import AlertasService
-from utils.helpers import Helpers
-from utils.seguridad import role_required
+from backend.services.alertas_service import AlertasService
+from backend.utils.helpers import Helpers
+from backend.utils.seguridad import role_required
 
 bp = Blueprint('alertas', __name__, url_prefix='/api/alertas')
 

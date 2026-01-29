@@ -1,9 +1,9 @@
 # backend/routes/roles_routes.py
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required
-from models.rol import Rol
-from utils.helpers import Helpers
-from utils.seguridad import role_required
+from backend.models.rol import Rol
+from backend.utils.helpers import Helpers
+from backend.utils.seguridad import role_required
 
 bp = Blueprint('roles', __name__, url_prefix='/api/roles')
 

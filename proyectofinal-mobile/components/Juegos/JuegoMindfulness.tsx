@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, Dimensions } from "react-native";
 import { JuegoProps } from "../../types/juegos.types";
+import { colors } from "../../constants/theme";
 
 const { width } = Dimensions.get("window");
 
@@ -180,17 +181,17 @@ const JuegoMindfulness: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) => 
         </View>
 
         <TouchableOpacity
-          style={[styles.startButton, { backgroundColor: "#84fab0" }]}
+          style={[styles.startButton, { backgroundColor: colors.emotions.calm }]}
           onPress={iniciarJuego}
         >
           <Text style={styles.buttonText}>🌱 Crear Mi Jardín</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.button, { backgroundColor: "#9e9e9e", marginTop: 15 }]}
+          style={[styles.button, { backgroundColor: colors.background.elevated, marginTop: 15 }]}
           onPress={onExit}
         >
-          <Text style={styles.buttonText}>← Volver</Text>
+          <Text style={[styles.buttonText, { color: colors.text.primary }]}>← Volver</Text>
         </TouchableOpacity>
       </ScrollView>
     );
@@ -272,7 +273,7 @@ const JuegoMindfulness: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) => 
           </View>
           <View style={styles.selectedPlantActions}>
             <TouchableOpacity
-              style={[styles.smallButton, { backgroundColor: "#2196F3" }]}
+              style={[styles.smallButton, { backgroundColor: colors.accent.primary }]}
               onPress={() => regarPlanta(plantaSeleccionada.id)}
             >
               <Text style={styles.buttonText}>💧 Regar</Text>
@@ -340,7 +341,7 @@ const JuegoMindfulness: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) => 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: colors.background.primary,
     padding: 20,
   },
   header: {
@@ -354,30 +355,32 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.text.primary,
     marginBottom: 10,
   },
   description: {
     fontSize: 16,
-    color: "#666",
+    color: colors.text.secondary,
     textAlign: "center",
   },
   introCard: {
-    backgroundColor: "#e8f5e9",
+    backgroundColor: colors.background.elevated,
     padding: 25,
     borderRadius: 16,
     marginBottom: 20,
+    borderWidth: 1,
+    borderColor: colors.border.light,
   },
   introTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.accent.primary,
     marginBottom: 15,
     textAlign: "center",
   },
   introItem: {
     fontSize: 16,
-    color: "#333",
+    color: colors.text.primary,
     marginBottom: 10,
     lineHeight: 24,
   },
@@ -387,10 +390,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   gameHeader: {
-    backgroundColor: "#84fab0",
+    backgroundColor: colors.background.card,
     padding: 20,
     borderRadius: 12,
     marginBottom: 15,
+    borderWidth: 1,
+    borderColor: colors.border.default,
   },
   headerRow: {
     flexDirection: "row",
@@ -400,11 +405,11 @@ const styles = StyleSheet.create({
   gardenTitle: {
     fontSize: 22,
     fontWeight: "bold",
-    color: "#fff",
+    color: colors.text.primary,
   },
   gardenSubtitle: {
     fontSize: 14,
-    color: "#fff",
+    color: colors.text.secondary,
     marginTop: 5,
   },
   resourcesContainer: {
@@ -464,13 +469,15 @@ const styles = StyleSheet.create({
     fontSize: 30,
   },
   selectedPlantCard: {
-    backgroundColor: "#f5f5f5",
+    backgroundColor: colors.background.card,
     padding: 15,
     borderRadius: 12,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 15,
+    borderWidth: 1,
+    borderColor: colors.border.default,
   },
   selectedPlantInfo: {
     flexDirection: "row",
@@ -487,11 +494,11 @@ const styles = StyleSheet.create({
   selectedPlantName: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.text.primary,
   },
   selectedPlantSize: {
     fontSize: 14,
-    color: "#666",
+    color: colors.text.secondary,
   },
   selectedPlantActions: {
     flexDirection: "row",
@@ -506,7 +513,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.text.primary,
     marginBottom: 15,
   },
   plantasGrid: {
@@ -521,6 +528,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 2,
     alignItems: "center",
+    backgroundColor: colors.background.elevated,
   },
   plantaCardEmoji: {
     fontSize: 40,
@@ -529,13 +537,13 @@ const styles = StyleSheet.create({
   plantaCardName: {
     fontSize: 14,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.text.primary,
     textAlign: "center",
     marginBottom: 5,
   },
   plantaCardCost: {
     fontSize: 12,
-    color: "#666",
+    color: colors.text.secondary,
   },
   actionButtons: {
     gap: 15,
@@ -552,7 +560,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   buttonText: {
-    color: "#fff",
+    color: colors.background.primary,
     fontSize: 16,
     fontWeight: "bold",
   },

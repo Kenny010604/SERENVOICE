@@ -1,6 +1,6 @@
 # backend/services/sesion_service.py
-from models.sesion import Sesion
-from database.connection import DatabaseConnection
+from backend.models.sesion import Sesion
+from backend.database.connection import DatabaseConnection
 
 class SesionService:
     """Servicio de gestión de sesiones"""

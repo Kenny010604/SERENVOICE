@@ -1,7 +1,7 @@
 # backend/services/reportes_service.py
-from models.reporte import Reporte
-from models.reporte_resultado import ReporteResultado
-from database.connection import DatabaseConnection
+from backend.models.reporte import Reporte
+from backend.models.reporte_resultado import ReporteResultado
+from backend.database.connection import DatabaseConnection
 from datetime import datetime, date
 import numpy as np
 

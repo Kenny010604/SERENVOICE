@@ -28,13 +28,13 @@ def main():
         from utils.feature_extractor import FeatureExtractor
         import librosa
     except Exception as e:
-        print('ERROR al importar dependencias de entrenamiento:', e)
+        print('ERROR importing training deps:', e)
         traceback.print_exc()
         return 2
 
     root = os.path.join('backend', 'data', 'public_datasets', 'RAVDESS')
     if not os.path.exists(root):
-        print('Ruta RAVDESS no encontrada:', root)
+        print('RAVDESS path not found:', root)
         return 3
 
     # Map RAVDESS emotion codes to project labels (Spanish, lowercase)
@@ -52,7 +52,7 @@ def main():
     y = []
     files_used = 0
 
-    print('Escaneando archivos RAVDESS en', root)
+    print('Scanning RAVDESS files under', root)
     for dirpath, dirnames, filenames in os.walk(root):
         for f in filenames:
             if not f.lower().endswith('.wav'):
@@ -75,16 +75,16 @@ def main():
                 y.append(label)
                 files_used += 1
             except Exception as e:
-                print('Advertencia: fallo al procesar', filepath, e)
+                print('Warning: failed processing', filepath, e)
 
     if files_used == 0:
-        print('No se encontraron archivos RAVDESS para las emociones mapeadas.')
+        print('No RAVDESS files found for mapped emotions.')
         return 4
 
     X = np.array(X)
     y = np.array(y)
 
-    print(f'Recolectadas {len(X)} muestras, dimensión de características={X.shape[1]}')
+    print(f'Collected {len(X)} samples, feature dim={X.shape[1]}')
 
     le = LabelEncoder()
     y_enc = le.fit_transform(y)
@@ -96,7 +96,7 @@ def main():
     X_val_s = scaler.transform(X_val)
 
     model = GradientBoostingClassifier(n_estimators=150, learning_rate=0.1, max_depth=5, random_state=42)
-    print('Entrenando modelo...')
+    print('Training model...')
     model.fit(X_train_s, y_train)
 
     train_score = model.score(X_train_s, y_train)
@@ -117,7 +117,7 @@ def main():
         'timestamp': datetime.now().isoformat()
     }
 
-    print('Entrenamiento completado:')
+    print('Training complete:')
     print(json.dumps(result, indent=2))
     return 0
 

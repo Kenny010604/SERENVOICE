@@ -24,22 +24,23 @@ class DatabaseConnection:
         try:
             DatabaseConnection.pool = pooling.MySQLConnectionPool(
                 pool_name="serenvoice_pool",
-                pool_size=32,  # Aumentado para soportar más conexiones concurrentes
-                pool_reset_session=True,  # Reiniciar sesión al devolver al pool
+                pool_size=32,  # Máximo permitido por mysql-connector-python
+                pool_reset_session=True,  # Resetear sesión al devolver al pool
                 host=os.getenv('DB_HOST', 'localhost'),
                 user=os.getenv('DB_USER', 'root'),
-                password=os.getenv('DB_PASSWORD', ''),
+                password=os.getenv('DB_PASSWORD', '1234'),
                 database=os.getenv('DB_NAME', 'serenvoice'),
                 port=int(os.getenv('DB_PORT', 3306)),
                 charset='utf8mb4',
                 collation='utf8mb4_unicode_ci',
                 use_unicode=True,
-                connection_timeout=10,  # Tiempo de espera de conexión
+                connection_timeout=10,  # Timeout de conexión
                 autocommit=True,  # Auto-commit para lecturas
+                get_warnings=False,  # Reducir overhead
             )
-            print("[BD] Pool de conexiones inicializado correctamente (UTF-8, pool_size=32)")
+            print("[DB] Pool de conexiones inicializado correctamente (UTF-8, pool_size=32)")
         except Error as e:
-            print(f"[BD] Error al crear pool: {e}")
+            print(f"[DB] Error al crear pool: {e}")
             raise
 
     # ------------------------------------------------------------
@@ -54,7 +55,7 @@ class DatabaseConnection:
         try:
             raw_conn = DatabaseConnection.pool.get_connection()
 
-            # Envoltorio que permite usar `with DatabaseConnection.get_connection() as conn:`
+            # Wrapper que permite usar `with DatabaseConnection.get_connection() as conn:`
             # sin forzar a que el objeto devuelto sea el tipo original de mysql.connector.
             class _ConnectionContext:
                 def __init__(self, inner):
@@ -71,7 +72,7 @@ class DatabaseConnection:
 
             return _ConnectionContext(raw_conn)
         except Error as e:
-            print(f"[BD] Error obteniendo conexión del pool: {e}")
+            print(f"[DB] Error obteniendo conexión del pool: {e}")
             raise
 
     # ------------------------------------------------------------
@@ -95,20 +96,27 @@ class DatabaseConnection:
     # ------------------------------------------------------------
     @staticmethod
     def test_connection():
+        conn = None
+        cursor = None
         try:
             conn = DatabaseConnection.get_connection()
             cursor = conn.cursor()
             cursor.execute("SELECT DATABASE()")
             db_name = cursor.fetchone()[0]
 
-            cursor.close()
-            conn.close()
-
             print(f"[DB] Conexión OK — Base de datos actual: {db_name}")
             return True
         except Error as e:
             print(f"[DB] Error al probar conexión: {e}")
             return False
+        except Exception as e:
+            print(f"[DB] Error inesperado al probar conexión: {e}")
+            return False
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                DatabaseConnection.release_connection(conn)
 
     # ------------------------------------------------------------
     # Ejecutar consultas (SELECT, INSERT, UPDATE, DELETE)
@@ -121,10 +129,6 @@ class DatabaseConnection:
         try:
             conn = DatabaseConnection.get_connection()
             cursor = conn.cursor(dictionary=True)
-            
-            # Asegurar que la conexión use UTF-8
-            cursor.execute("SET NAMES utf8mb4")
-            cursor.execute("SET CHARACTER SET utf8mb4")
 
             cursor.execute(query, params)
 

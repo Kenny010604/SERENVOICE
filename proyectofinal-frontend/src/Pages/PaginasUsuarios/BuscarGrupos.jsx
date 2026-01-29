@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { FaSearch, FaUsers, FaFilter, FaGlobe, FaTimes, FaUserPlus } from 'react-icons/fa';
+import { FaSearch, FaUsers, FaFilter, FaGlobe, FaTimes, FaUserPlus, FaArrowLeft } from 'react-icons/fa';
 import { Link, useNavigate, Navigate } from 'react-router-dom';
 import groupsService from '../../services/groupsService';
 import authService from '../../services/authService';
@@ -121,6 +121,36 @@ export default function BuscarGrupos() {
       {loading && <Spinner message="Buscando grupos..." />}
       
       <PageCard size="xl">
+        {/* Botón Volver */}
+        <button
+          onClick={() => navigate(-1)}
+          className="btn-volver"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            padding: "0.5rem 1rem",
+            background: "var(--color-panel)",
+            border: "1px solid var(--color-border)",
+            borderRadius: "8px",
+            cursor: "pointer",
+            color: "var(--color-text-main)",
+            fontSize: "0.9rem",
+            marginBottom: "1rem",
+            transition: "all 0.2s ease"
+          }}
+          onMouseOver={(e) => {
+            e.currentTarget.style.background = "var(--color-primary)";
+            e.currentTarget.style.color = "white";
+          }}
+          onMouseOut={(e) => {
+            e.currentTarget.style.background = "var(--color-panel)";
+            e.currentTarget.style.color = "var(--color-text-main)";
+          }}
+        >
+          <FaArrowLeft /> Volver
+        </button>
+
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'1rem',marginBottom:'1.5rem'}}>
           <h2 style={{margin:0,color:'var(--color-text-main)',display:'flex',alignItems:'center',gap:'0.5rem'}}>
             <FaGlobe /> Explorar Grupos Públicos

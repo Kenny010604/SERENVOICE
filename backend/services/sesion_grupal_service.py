@@ -8,16 +8,16 @@ from typing import Dict, List, Optional, Tuple
 from datetime import datetime, timedelta
 import statistics
 
-from models.sesion_actividad_grupal import (
+from backend.models.sesion_actividad_grupal import (
     SesionActividadGrupal, 
     ParticipacionSesionGrupal, 
     ResultadoGrupal
 )
-from models.grupo import Grupo
-from models.grupo_miembro import GrupoMiembro
-from models.actividad_grupo import ActividadGrupo
-from models.resultado_analisis import ResultadoAnalisis
-from database.connection import DatabaseConnection
+from backend.models.grupo import Grupo
+from backend.models.grupo_miembro import GrupoMiembro
+from backend.models.actividad_grupo import ActividadGrupo
+from backend.models.resultado_analisis import ResultadoAnalisis
+from backend.database.connection import DatabaseConnection
 
 
 class SesionGrupalService:

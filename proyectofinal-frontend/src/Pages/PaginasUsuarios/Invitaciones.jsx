@@ -167,7 +167,37 @@ export default function Invitaciones() {
 
   return (
     <div className="page-content">
-      <PageCard size="lg">
+      <PageCard size="xl">
+        {/* Botón Volver - esquina superior */}
+        <button
+          onClick={() => navigate(-1)}
+          className="btn-volver"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            padding: "0.5rem 1rem",
+            background: "var(--color-panel)",
+            border: "1px solid var(--color-border)",
+            borderRadius: "8px",
+            cursor: "pointer",
+            color: "var(--color-text-main)",
+            fontSize: "0.9rem",
+            marginBottom: "1rem",
+            transition: "all 0.2s ease"
+          }}
+          onMouseOver={(e) => {
+            e.currentTarget.style.background = "var(--color-primary)";
+            e.currentTarget.style.color = "white";
+          }}
+          onMouseOut={(e) => {
+            e.currentTarget.style.background = "var(--color-panel)";
+            e.currentTarget.style.color = "var(--color-text-main)";
+          }}
+        >
+          <FaArrowLeft /> Volver
+        </button>
+
         {/* Header */}
         <div style={{ 
           display: 'flex', 
@@ -176,21 +206,6 @@ export default function Invitaciones() {
           marginBottom: '1.5rem',
           flexWrap: 'wrap'
         }}>
-          <button
-            onClick={() => navigate(-1)}
-            className="auth-button"
-            style={{ 
-              background: 'transparent', 
-              color: 'var(--color-text-main)',
-              padding: '0.5rem 1rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem'
-            }}
-          >
-            <FaArrowLeft /> Volver
-          </button>
-          
           <div style={{ flex: 1 }}>
             <h2 style={{ 
               color: 'var(--color-text-main)', 

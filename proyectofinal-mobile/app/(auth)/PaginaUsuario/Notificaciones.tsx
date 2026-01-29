@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
+import { colors } from "../../../constants/theme";
 
 export default function Notificaciones() {
   const router = useRouter();
@@ -25,7 +26,7 @@ export default function Notificaciones() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f5f5f5",
+    backgroundColor: colors.background.primary,
   },
   content: {
     flex: 1,
@@ -37,21 +38,22 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: "bold",
     marginBottom: 10,
+    color: colors.text.primary,
   },
   subtitle: {
     fontSize: 16,
-    color: "#666",
+    color: colors.text.secondary,
     marginBottom: 20,
   },
   button: {
-    backgroundColor: "#007AFF",
+    backgroundColor: colors.accent.primary,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 8,
     marginTop: 20,
   },
   buttonText: {
-    color: "#fff",
+    color: colors.background.primary,
     fontSize: 16,
     fontWeight: "600",
   },

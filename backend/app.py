@@ -73,6 +73,16 @@ from routes.recomendaciones_routes import bp as recomendaciones_bp
 from routes.alertas_routes import bp as alertas_bp
 from routes.notificaciones_routes import bp as notificaciones_bp
 
+# Actividades de grupo (opcional)
+try:
+    from routes.actividades_grupo_routes import bp as actividades_grupo_bp
+    from routes.actividades_grupo_v2_routes import bp as actividades_grupo_v2_bp
+    HAS_ACTIVIDADES = True
+except Exception:
+    actividades_grupo_bp = None
+    actividades_grupo_v2_bp = None
+    HAS_ACTIVIDADES = False
+
 # ===============================
 # JUEGOS (OPCIONAL)
 # ===============================
@@ -266,6 +276,17 @@ def create_app():
     app.register_blueprint(recomendaciones_bp)
     app.register_blueprint(alertas_bp)
     app.register_blueprint(notificaciones_bp)
+
+    # Registrar blueprints de actividades de grupo si existen
+    try:
+        if HAS_ACTIVIDADES and actividades_grupo_bp:
+            app.register_blueprint(actividades_grupo_bp)
+            print("[RUTAS] actividades_grupo_bp OK")
+        if HAS_ACTIVIDADES and actividades_grupo_v2_bp:
+            app.register_blueprint(actividades_grupo_v2_bp)
+            print("[RUTAS] actividades_grupo_v2_bp OK")
+    except Exception as e:
+        print(f"[RUTAS] actividades_grupo_bp NO cargado: {e}")
 
 
     print("[RUTAS] OK - Blueprint de notificaciones registrado en /api/notificaciones")

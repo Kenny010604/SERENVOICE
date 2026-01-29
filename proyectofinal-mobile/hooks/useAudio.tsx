@@ -145,7 +145,7 @@ export function useAudio() {
       /* =========================
          Request
       ========================= */
-      const url = `${Config.API_URL}${ApiEndpoints.AUDIO.ANALYZE}`;
+      const url = `${Config.API_URL}/api${ApiEndpoints.AUDIO.ANALYZE}`;
       console.log('🚀 Enviando request a:', url);
 
       const response = await fetch(url, {
@@ -164,6 +164,7 @@ export function useAudio() {
 
       const data = await response.json();
       console.log('📥 Respuesta exitosa:', data);
+      console.log('💡 Recomendaciones recibidas:', data.recomendaciones?.length || 0);
 
       if (!data.success) {
         throw new Error(data.error || "Error en el análisis");
@@ -223,7 +224,7 @@ export function useAudio() {
 
       console.log('📜 Obteniendo historial para user:', userId);
 
-      const url = `${Config.API_URL}${ApiEndpoints.AUDIO.ANALYZE}?user_id=${userId}`;
+      const url = `${Config.API_URL}/api${ApiEndpoints.AUDIO.ANALYZE}?user_id=${userId}`;
       console.log('🚀 Request a:', url);
 
       const response = await fetch(url, {

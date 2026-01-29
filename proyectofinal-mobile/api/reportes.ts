@@ -1,7 +1,7 @@
 import api from "./config";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const BASE = "/api/reportes";
+const BASE = "/reportes";
 
 // Helper para obtener token
 const getAuthHeader = async () => {

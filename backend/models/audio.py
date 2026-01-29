@@ -1,5 +1,5 @@
 # backend/models/audio.py
-from database.connection import DatabaseConnection
+from backend.database.connection import DatabaseConnection
 from datetime import datetime
 
 class Audio:

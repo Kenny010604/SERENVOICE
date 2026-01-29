@@ -6,8 +6,8 @@ Cumple con requisitos de privacidad y trazabilidad.
 
 from datetime import datetime
 from typing import Optional, Dict, Any
-from database.connection import DatabaseConnection
-from utils.security_middleware import SecureLogger
+from backend.database.connection import DatabaseConnection
+from backend.utils.security_middleware import SecureLogger
 
 
 class AuditoriaService:

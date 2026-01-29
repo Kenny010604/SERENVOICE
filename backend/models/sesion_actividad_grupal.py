@@ -5,7 +5,7 @@ Gestiona las sesiones donde todos los miembros de un grupo graban
 audio para análisis emocional conjunto.
 """
 
-from database.connection import DatabaseConnection
+from backend.database.connection import DatabaseConnection
 from datetime import datetime, timedelta
 from typing import List, Dict, Optional
 

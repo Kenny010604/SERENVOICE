@@ -1,10 +1,10 @@
 # backend/routes/reportes_routes.py
 from flask import Blueprint, request, jsonify, send_file
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from services.reportes_service import ReportesService
-from utils.helpers import Helpers
-from utils.seguridad import role_required
-from database.connection import DatabaseConnection
+from backend.services.reportes_service import ReportesService
+from backend.utils.helpers import Helpers
+from backend.utils.seguridad import role_required
+from backend.database.connection import DatabaseConnection
 from datetime import datetime
 import traceback
 import io

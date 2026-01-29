@@ -1,9 +1,9 @@
 # backend/routes/sesiones_juego_routes.py
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from utils.helpers import Helpers
-from utils.seguridad import role_required
-from database.connection import DatabaseConnection
+from backend.utils.helpers import Helpers
+from backend.utils.seguridad import role_required
+from backend.database.connection import DatabaseConnection
 
 bp = Blueprint('sesiones_juego', __name__, url_prefix='/api/sesiones-juego')
 
@@ -38,7 +38,7 @@ def get_todas_sesiones():
                 sj.notas
             FROM sesiones_juego sj
             LEFT JOIN usuario u ON sj.id_usuario = u.id_usuario
-            LEFT JOIN juegos_terapeuticos jt ON sj.id_juego = jt.id_juego
+            LEFT JOIN juegos_terapeuticos jt ON sj.id_juego = jt.id
             ORDER BY sj.fecha_inicio DESC
             LIMIT 500
         """
@@ -140,7 +140,7 @@ def get_sesiones_usuario(id_usuario):
                 jt.nombre as nombre_juego,
                 jt.descripcion as descripcion_juego
             FROM sesiones_juego sj
-            LEFT JOIN juegos_terapeuticos jt ON sj.id_juego = jt.id_juego
+            LEFT JOIN juegos_terapeuticos jt ON sj.id_juego = jt.id
             WHERE sj.id_usuario = %s
             ORDER BY sj.fecha_inicio DESC
         """

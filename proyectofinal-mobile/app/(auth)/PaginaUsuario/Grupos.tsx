@@ -14,8 +14,9 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import { useAuth } from "../../../hooks/useAuth";
+import { colors } from "../../../constants/theme";
 import groupsApi from "../../../api/groups";
 
 interface Grupo {
@@ -76,6 +77,14 @@ export default function Grupos() {
   useEffect(() => {
     cargarGrupos();
   }, [cargarGrupos]);
+
+  // 🔄 Auto-refresh cuando se regresa a la pantalla
+  useFocusEffect(
+    useCallback(() => {
+      console.log('📱 Grupos: Pantalla enfocada, recargando grupos...');
+      cargarGrupos();
+    }, [cargarGrupos])
+  );
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -199,10 +208,10 @@ export default function Grupos() {
     return (
       <SafeAreaView style={styles.container}>
         <LinearGradient
-          colors={["#0f172a", "#1e293b"]}
+          colors={[colors.background.primary, colors.background.secondary]}
           style={styles.loadingContainer}
         >
-          <ActivityIndicator size="large" color="#5ad0d2" />
+          <ActivityIndicator size="large" color={colors.accent.primary} />
           <Text style={styles.loadingText}>Cargando grupos...</Text>
         </LinearGradient>
       </SafeAreaView>
@@ -217,21 +226,21 @@ export default function Grupos() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#5ad0d2"
-            colors={["#5ad0d2"]}
+            tintColor={colors.accent.primary}
+            colors={[colors.accent.primary]}
           />
         }
       >
         {/* Header */}
         <LinearGradient
-          colors={["#5ad0d2", "#8be8ea"]}
+          colors={[colors.gradient.start, colors.gradient.middle]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.header}
         >
           <View style={styles.headerContent}>
             <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
-              <Ionicons name="arrow-back" size={24} color="#0f172a" />
+              <Ionicons name="arrow-back" size={24} color={colors.text.primary} />
             </TouchableOpacity>
             <View style={styles.headerTextContainer}>
               <Text style={styles.headerTitle}>
@@ -248,7 +257,7 @@ export default function Grupos() {
               <Ionicons
                 name={showMisGrupos ? "globe-outline" : "person-outline"}
                 size={24}
-                color="#0f172a"
+                color={colors.text.primary}
               />
             </TouchableOpacity>
           </View>
@@ -261,10 +270,10 @@ export default function Grupos() {
             onPress={() => setShowCreateModal(true)}
           >
             <LinearGradient
-              colors={["#5ad0d2", "#8be8ea"]}
+              colors={[colors.accent.primary, colors.accent.secondary]}
               style={styles.actionButtonGradient}
             >
-              <Ionicons name="add-circle" size={24} color="#0f172a" />
+              <Ionicons name="add-circle" size={24} color={colors.background.primary} />
               <Text style={styles.actionButtonText}>Crear Grupo</Text>
             </LinearGradient>
           </TouchableOpacity>
@@ -274,11 +283,11 @@ export default function Grupos() {
             onPress={() => setShowJoinModal(true)}
           >
             <LinearGradient
-              colors={["#334155", "#475569"]}
+              colors={[colors.background.card, colors.background.elevated]}
               style={styles.actionButtonGradient}
             >
-              <Ionicons name="enter-outline" size={24} color="#5ad0d2" />
-              <Text style={[styles.actionButtonText, { color: "#5ad0d2" }]}>
+              <Ionicons name="enter-outline" size={24} color={colors.accent.primary} />
+              <Text style={[styles.actionButtonText, { color: colors.accent.primary }]}>
                 Unirse por Código
               </Text>
             </LinearGradient>
@@ -287,7 +296,7 @@ export default function Grupos() {
 
         {/* Search */}
         <View style={styles.searchContainer}>
-          <Ionicons name="search" size={20} color="#94a3b8" />
+          <Ionicons name="search" size={20} color={colors.text.muted} />
           <TextInput
             style={styles.searchInput}
             placeholder="Buscar grupos..."
@@ -297,7 +306,7 @@ export default function Grupos() {
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity onPress={() => setSearchQuery("")}>
-              <Ionicons name="close-circle" size={20} color="#94a3b8" />
+              <Ionicons name="close-circle" size={20} color={colors.text.muted} />
             </TouchableOpacity>
           )}
         </View>
@@ -310,7 +319,7 @@ export default function Grupos() {
                 colors={["rgba(90,208,210,0.1)", "rgba(139,232,234,0.1)"]}
                 style={styles.emptyGradient}
               >
-                <Ionicons name="people-outline" size={64} color="#5ad0d2" />
+                <Ionicons name="people-outline" size={64} color={colors.accent.primary} />
                 <Text style={styles.emptyTitle}>
                   {showMisGrupos
                     ? "No tienes grupos todavía"
@@ -338,13 +347,13 @@ export default function Grupos() {
                   <View style={styles.groupHeader}>
                     <View style={styles.groupIconContainer}>
                       <LinearGradient
-                        colors={["#5ad0d2", "#8be8ea"]}
+                        colors={[colors.accent.primary, colors.accent.secondary]}
                         style={styles.groupIcon}
                       >
                         <Ionicons
                           name={getTipoIcon(grupo.tipo_grupo)}
                           size={24}
-                          color="#0f172a"
+                          color={colors.background.primary}
                         />
                       </LinearGradient>
                     </View>
@@ -368,7 +377,7 @@ export default function Grupos() {
 
                   <View style={styles.groupMeta}>
                     <View style={styles.metaItem}>
-                      <Ionicons name="people-outline" size={16} color="#94a3b8" />
+                      <Ionicons name="people-outline" size={16} color={colors.text.muted} />
                       <Text style={styles.metaText}>
                         {grupo.total_miembros || 1}/{grupo.max_participantes || "∞"}
                       </Text>
@@ -377,7 +386,7 @@ export default function Grupos() {
                       <Ionicons
                         name={grupo.privacidad === "privado" ? "lock-closed" : "globe"}
                         size={16}
-                        color="#94a3b8"
+                        color={colors.text.muted}
                       />
                       <Text style={styles.metaText}>{grupo.privacidad}</Text>
                     </View>
@@ -616,7 +625,7 @@ const getTipoColor = (tipo: string) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0f172a",
+    backgroundColor: colors.background.primary,
   },
   scrollView: {
     flex: 1,
@@ -627,7 +636,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   loadingText: {
-    color: "#94a3b8",
+    color: colors.text.secondary,
     marginTop: 12,
     fontSize: 16,
   },
@@ -659,11 +668,11 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 24,
     fontWeight: "bold",
-    color: "#0f172a",
+    color: colors.text.primary,
   },
   headerSubtitle: {
     fontSize: 14,
-    color: "#0f172a",
+    color: colors.text.primary,
     opacity: 0.7,
   },
   toggleButton: {
@@ -788,7 +797,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   facilitadorBadge: {
-    backgroundColor: "#5ad0d2",
+    backgroundColor: colors.accent.primary,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 8,
@@ -796,11 +805,11 @@ const styles = StyleSheet.create({
   facilitadorText: {
     fontSize: 10,
     fontWeight: "bold",
-    color: "#0f172a",
+    color: colors.background.primary,
   },
   groupDescription: {
     fontSize: 14,
-    color: "#94a3b8",
+    color: colors.text.muted,
     lineHeight: 20,
   },
 
@@ -819,7 +828,7 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 13,
-    color: "#94a3b8",
+    color: colors.text.muted,
   },
   tipoBadge: {
     paddingHorizontal: 10,
@@ -828,7 +837,7 @@ const styles = StyleSheet.create({
   },
   tipoText: {
     fontSize: 12,
-    color: "#e2e8f0",
+    color: colors.text.primary,
     fontWeight: "500",
     textTransform: "capitalize",
   },
@@ -838,7 +847,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: "rgba(90,208,210,0.1)",
+    borderTopColor: colors.border.light,
     paddingTop: 12,
   },
   detailButton: {
@@ -851,7 +860,7 @@ const styles = StyleSheet.create({
   detailButtonText: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#5ad0d2",
+    color: colors.accent.primary,
   },
   deleteButton: {
     width: 40,
@@ -869,7 +878,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalContent: {
-    backgroundColor: "#1e293b",
+    backgroundColor: colors.background.card,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     maxHeight: "85%",
@@ -880,12 +889,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(90,208,210,0.1)",
+    borderBottomColor: colors.border.default,
   },
   modalTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#e2e8f0",
+    color: colors.text.primary,
   },
   modalBody: {
     padding: 20,
@@ -895,25 +904,25 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 12,
     borderTopWidth: 1,
-    borderTopColor: "rgba(90,208,210,0.1)",
+    borderTopColor: colors.border.default,
   },
 
   // Inputs
   inputLabel: {
     fontSize: 14,
     fontWeight: "600",
-    color: "#94a3b8",
+    color: colors.text.secondary,
     marginBottom: 8,
     marginTop: 16,
   },
   textInput: {
-    backgroundColor: "rgba(51,65,85,0.5)",
+    backgroundColor: colors.background.elevated,
     borderRadius: 12,
     padding: 14,
     fontSize: 16,
-    color: "#e2e8f0",
+    color: colors.text.primary,
     borderWidth: 1,
-    borderColor: "rgba(90,208,210,0.2)",
+    borderColor: colors.border.default,
   },
   textArea: {
     minHeight: 80,
@@ -927,7 +936,7 @@ const styles = StyleSheet.create({
   },
   helperText: {
     fontSize: 12,
-    color: "#64748b",
+    color: colors.text.muted,
     marginTop: 8,
     textAlign: "center",
   },
@@ -945,21 +954,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 10,
-    backgroundColor: "rgba(51,65,85,0.5)",
+    backgroundColor: colors.background.elevated,
     borderWidth: 1,
-    borderColor: "rgba(90,208,210,0.2)",
+    borderColor: colors.border.default,
   },
   optionButtonActive: {
-    backgroundColor: "#5ad0d2",
-    borderColor: "#5ad0d2",
+    backgroundColor: colors.accent.primary,
+    borderColor: colors.accent.primary,
   },
   optionText: {
     fontSize: 14,
-    color: "#94a3b8",
+    color: colors.text.secondary,
     textTransform: "capitalize",
   },
   optionTextActive: {
-    color: "#0f172a",
+    color: colors.background.primary,
     fontWeight: "600",
   },
 
@@ -968,20 +977,20 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: "rgba(51,65,85,0.5)",
+    backgroundColor: colors.background.elevated,
     alignItems: "center",
   },
   cancelButtonText: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#94a3b8",
+    color: colors.text.secondary,
   },
   createButton: {
     flex: 1,
     flexDirection: "row",
     paddingVertical: 14,
     borderRadius: 12,
-    backgroundColor: "#5ad0d2",
+    backgroundColor: colors.accent.primary,
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
@@ -989,6 +998,6 @@ const styles = StyleSheet.create({
   createButtonText: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#0f172a",
+    color: colors.background.primary,
   },
 });

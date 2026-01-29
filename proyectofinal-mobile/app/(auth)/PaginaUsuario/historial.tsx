@@ -15,9 +15,12 @@ import {
   AlertTriangle,
 } from "lucide-react-native";
 import { useRouter } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
 
 import { useAnalisis } from "../../../hooks/useAnalisis";
 import { useAuth } from "../../../hooks/useAuth";
+import { colors } from "../../../constants/theme";
 
 interface HistorialItem {
   id: number;
@@ -93,10 +96,13 @@ const Historial: React.FC = () => {
   // =============================
   if (loading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color="#4F46E5" />
+      <LinearGradient
+        colors={[colors.gradient.start, colors.gradient.middle, colors.gradient.end]}
+        style={styles.center}
+      >
+        <ActivityIndicator size="large" color={colors.accent.primary} />
         <Text style={styles.loadingText}>Cargando historial...</Text>
-      </View>
+      </LinearGradient>
     );
   }
 
@@ -105,10 +111,13 @@ const Historial: React.FC = () => {
   // =============================
   if (error) {
     return (
-      <View style={styles.center}>
-        <AlertTriangle size={40} color="#F59E0B" />
+      <LinearGradient
+        colors={[colors.gradient.start, colors.gradient.middle, colors.gradient.end]}
+        style={styles.center}
+      >
+        <AlertTriangle size={40} color={colors.status.warning} />
         <Text style={styles.errorText}>{error}</Text>
-      </View>
+      </LinearGradient>
     );
   }
 
@@ -116,12 +125,16 @@ const Historial: React.FC = () => {
   // ✅ UI
   // =============================
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      {/* HEADER */}
-      <View style={styles.header}>
-        <History size={28} color="#4F46E5" />
-        <Text style={styles.title}>Historial de Análisis</Text>
-      </View>
+    <LinearGradient
+      colors={[colors.gradient.start, colors.gradient.middle, colors.gradient.end]}
+      style={{ flex: 1 }}
+    >
+      <ScrollView contentContainerStyle={styles.container}>
+        {/* HEADER */}
+        <View style={styles.header}>
+          <History size={28} color={colors.accent.primary} />
+          <Text style={styles.title}>Historial de Análisis</Text>
+        </View>
 
       <Text style={styles.subtitle}>
         Análisis realizados por {user?.nombre}
@@ -159,62 +172,119 @@ const Historial: React.FC = () => {
 
       {history.length === 0 ? (
         <View style={styles.empty}>
-          <History size={48} color="#9CA3AF" />
+          <View style={styles.emptyIcon}>
+            <History size={64} color={colors.accent.primary} />
+          </View>
+          <Text style={styles.emptyTitle}>Sin Análisis Todavía</Text>
           <Text style={styles.emptyText}>
-            No tienes análisis registrados todavía.
+            Comienza tu primer análisis de voz para ver tu historial aquí
           </Text>
         </View>
       ) : (
         history.map((item, index) => (
           <View key={item.id ? `item-${item.id}` : `item-${index}`} style={styles.card}>
-            <Text style={styles.date}>{formatearFecha(item.fecha)}</Text>
+            {/* Header de la tarjeta con gradiente sutil */}
+            <LinearGradient
+              colors={['rgba(77, 212, 172, 0.1)', 'transparent']}
+              style={styles.cardHeader}
+            >
+              <View style={styles.cardTop}>
+                <View style={styles.dateContainer}>
+                  <Ionicons name="calendar-outline" size={16} color={colors.accent.primary} />
+                  <Text style={styles.date}>{formatearFecha(item.fecha)}</Text>
+                </View>
+                {(() => {
+                  if (isValidNumber(item.estres) && isValidNumber(item.ansiedad)) {
+                    return (
+                      <View style={[styles.statusBadge, styles.statusSuccess]}>
+                        <Ionicons name="checkmark-circle" size={14} color={colors.emotions.calm} />
+                        <Text style={[styles.statusText, {color: colors.emotions.calm}]}>Completado</Text>
+                      </View>
+                    );
+                  } else {
+                    return (
+                      <View style={[styles.statusBadge, styles.statusPending]}>
+                        <ActivityIndicator size="small" color={colors.status.warning} />
+                        <Text style={[styles.statusText, {color: colors.status.warning}]}>Procesando</Text>
+                      </View>
+                    );
+                  }
+                })()}
+              </View>
+            </LinearGradient>
 
-            <View style={styles.row}>
-              <Mic size={18} color="#6B7280" />
-              <Text style={styles.text}>{item.audio}</Text>
-            </View>
-
-            <View style={styles.row}>
-              <Clock size={18} color="#6B7280" />
-              <Text style={styles.text}>
-                Duración: {item.duracion}
-              </Text>
-            </View>
-
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{item.estado}</Text>
+            {/* Info del audio */}
+            <View style={styles.audioInfo}>
+              <View style={styles.audioIcon}>
+                <Ionicons name="mic" size={24} color={colors.accent.primary} />
+              </View>
+              <View style={styles.audioDetails}>
+                <Text style={styles.audioName} numberOfLines={1}>{item.audio}</Text>
+                <View style={styles.durationRow}>
+                  <Ionicons name="time-outline" size={14} color={colors.text.muted} />
+                  <Text style={styles.durationText}>{item.duracion}</Text>
+                </View>
+              </View>
             </View>
 
             {(() => {
               if (isValidNumber(item.estres) && isValidNumber(item.ansiedad)) {
+                const maxValue = Math.max(item.estres as number, item.ansiedad as number);
+                const nivelColor = maxValue > 70 ? colors.status.error : maxValue > 40 ? colors.status.warning : colors.emotions.calm;
+                
                 return (
-                  <View style={styles.results}>
-                    <Text style={styles.resultText}>
-                      Estrés: <Text style={styles.bold}>{item.estres}%</Text>
-                    </Text>
-                    <Text style={styles.resultSub}>
-                      Ansiedad: {item.ansiedad}%
-                    </Text>
+                  <View style={styles.metrics}>
+                    {/* Métrica de Estrés */}
+                    <View style={styles.metricCard}>
+                      <View style={styles.metricHeader}>
+                        <Ionicons name="flash-outline" size={20} color={colors.status.error} />
+                        <Text style={styles.metricLabel}>Estrés</Text>
+                      </View>
+                      <Text style={[styles.metricValue, {color: colors.status.error}]}>{item.estres}%</Text>
+                      <View style={styles.metricBar}>
+                        <View style={[styles.metricFill, {width: `${item.estres}%`, backgroundColor: colors.status.error}]} />
+                      </View>
+                    </View>
+
+                    {/* Métrica de Ansiedad */}
+                    <View style={styles.metricCard}>
+                      <View style={styles.metricHeader}>
+                        <Ionicons name="alert-circle-outline" size={20} color={colors.status.warning} />
+                        <Text style={styles.metricLabel}>Ansiedad</Text>
+                      </View>
+                      <Text style={[styles.metricValue, {color: colors.status.warning}]}>{item.ansiedad}%</Text>
+                      <View style={styles.metricBar}>
+                        <View style={[styles.metricFill, {width: `${item.ansiedad}%`, backgroundColor: colors.status.warning}]} />
+                      </View>
+                    </View>
                   </View>
                 );
               } else {
                 return (
-                  <View style={[styles.results, styles.row]}>
-                    <AlertTriangle size={16} color="#F59E0B" />
+                  <View style={styles.pendingCard}>
+                    <Ionicons name="hourglass-outline" size={24} color={colors.text.muted} />
                     <Text style={styles.pendingText}>
-                      Análisis en proceso
+                      Análisis en proceso...
                     </Text>
                   </View>
                 );
               }
             })()}
 
+            {/* Botón de acción */}
             <TouchableOpacity 
-              style={styles.button}
+              style={styles.actionButton}
               onPress={() => router.push(`/(auth)/PaginaUsuario/resultado-detallado/${item.id}`)}
             >
-              <Eye size={18} color="#FFF" />
-              <Text style={styles.buttonText}>Ver detalle</Text>
+              <LinearGradient
+                colors={[colors.accent.primary, colors.accent.secondary]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.actionButtonGradient}
+              >
+                <Text style={styles.actionButtonText}>Ver Análisis Completo</Text>
+                <Ionicons name="arrow-forward" size={18} color={colors.background.primary} />
+              </LinearGradient>
             </TouchableOpacity>
           </View>
         ))
@@ -223,7 +293,8 @@ const Historial: React.FC = () => {
       <Text style={styles.footer}>
         © {new Date().getFullYear()} SerenVoice
       </Text>
-    </ScrollView>
+      </ScrollView>
+    </LinearGradient>
   );
 };
 
@@ -231,37 +302,45 @@ export default Historial;
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
+    padding: 20,
     paddingBottom: 40,
+    backgroundColor: colors.background.primary,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 10,
+    gap: 12,
+    marginBottom: 8,
   },
   title: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: "#111827",
+    fontSize: 28,
+    fontWeight: "800",
+    color: colors.text.primary,
+    letterSpacing: -0.5,
   },
   subtitle: {
-    color: "#6B7280",
-    marginBottom: 20,
+    color: colors.text.secondary,
+    marginBottom: 24,
+    fontSize: 15,
   },
   summaryCard: {
-    backgroundColor: "#F0F4FF",
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 20,
-    borderLeftWidth: 4,
-    borderLeftColor: "#4F46E5",
+    backgroundColor: colors.background.elevated,
+    padding: 20,
+    borderRadius: 20,
+    marginBottom: 24,
+    borderWidth: 1,
+    borderColor: colors.border.light,
+    shadowColor: colors.accent.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 5,
   },
   summaryTitle: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: "700",
-    color: "#1F2937",
-    marginBottom: 12,
+    color: colors.accent.primary,
+    marginBottom: 16,
   },
   summaryRow: {
     flexDirection: "row",
@@ -271,108 +350,214 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   summaryLabel: {
-    fontSize: 12,
-    color: "#6B7280",
-    marginBottom: 4,
+    fontSize: 13,
+    color: colors.text.secondary,
+    marginBottom: 6,
   },
   summaryValue: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#4F46E5",
+    fontSize: 24,
+    fontWeight: "800",
+    color: colors.accent.primary,
   },
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.background.card,
+    borderRadius: 20,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: colors.border.default,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
+    overflow: 'hidden',
+  },
+  cardHeader: {
     padding: 16,
-    borderRadius: 12,
-    marginBottom: 16,
-    elevation: 2,
+    paddingBottom: 12,
   },
-  date: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#374151",
-    marginBottom: 8,
+  cardTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
-  row: {
+  dateContainer: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginVertical: 4,
+    gap: 6,
   },
-  text: {
-    color: "#374151",
-  },
-  badge: {
-    alignSelf: "flex-start",
-    backgroundColor: "#E0E7FF",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    marginVertical: 8,
-  },
-  badgeText: {
-    color: "#4338CA",
-    fontWeight: "600",
-    fontSize: 12,
-  },
-  results: {
-    marginTop: 8,
-  },
-  resultText: {
-    fontSize: 14,
-    color: "#111827",
-  },
-  resultSub: {
+  date: {
     fontSize: 13,
-    color: "#6B7280",
+    fontWeight: "600",
+    color: colors.text.primary,
   },
-  bold: {
-    fontWeight: "bold",
+  statusBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  statusSuccess: {
+    backgroundColor: 'rgba(77, 212, 172, 0.15)',
+  },
+  statusPending: {
+    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+  },
+  statusText: {
+    fontSize: 11,
+    fontWeight: "700",
+    textTransform: "uppercase",
+  },
+  audioInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    gap: 12,
+  },
+  audioIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(77, 212, 172, 0.15)',
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  audioDetails: {
+    flex: 1,
+  },
+  audioName: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: colors.text.primary,
+    marginBottom: 4,
+  },
+  durationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  durationText: {
+    fontSize: 13,
+    color: colors.text.muted,
+  },
+  metrics: {
+    flexDirection: "row",
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    gap: 12,
+  },
+  metricCard: {
+    flex: 1,
+    backgroundColor: colors.background.elevated,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border.light,
+  },
+  metricHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginBottom: 8,
+  },
+  metricLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.text.secondary,
+  },
+  metricValue: {
+    fontSize: 24,
+    fontWeight: "800",
+    marginBottom: 8,
+  },
+  metricBar: {
+    height: 4,
+    backgroundColor: colors.background.primary,
+    borderRadius: 2,
+    overflow: "hidden",
+  },
+  metricFill: {
+    height: "100%",
+    borderRadius: 2,
+  },
+  pendingCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 20,
   },
   pendingText: {
-    color: "#92400E",
-    marginLeft: 6,
+    color: colors.text.muted,
+    fontSize: 14,
   },
-  button: {
-    marginTop: 12,
-    backgroundColor: "#4F46E5",
+  actionButton: {
+    marginHorizontal: 16,
+    marginBottom: 16,
+    borderRadius: 12,
+    overflow: "hidden",
+  },
+  actionButtonGradient: {
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 8,
+    gap: 8,
+    paddingVertical: 14,
   },
-  buttonText: {
-    color: "#FFF",
-    fontWeight: "600",
+  actionButtonText: {
+    color: colors.background.primary,
+    fontWeight: "700",
+    fontSize: 15,
   },
   empty: {
     alignItems: "center",
-    marginTop: 60,
+    marginTop: 80,
+    paddingHorizontal: 40,
+  },
+  emptyIcon: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(77, 212, 172, 0.1)',
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 24,
+  },
+  emptyTitle: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: colors.text.primary,
+    marginBottom: 8,
   },
   emptyText: {
-    color: "#9CA3AF",
-    marginTop: 10,
+    color: colors.text.muted,
+    textAlign: "center",
+    fontSize: 15,
+    lineHeight: 22,
   },
   footer: {
     textAlign: "center",
-    color: "#9CA3AF",
-    marginTop: 30,
+    color: colors.text.muted,
+    marginTop: 40,
     fontSize: 12,
   },
   center: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+    backgroundColor: colors.background.primary,
   },
   loadingText: {
     marginTop: 10,
-    color: "#6B7280",
+    color: colors.text.secondary,
   },
   errorText: {
     marginTop: 10,
-    color: "#B45309",
+    color: colors.status.error,
     textAlign: "center",
   },
 });

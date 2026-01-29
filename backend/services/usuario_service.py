@@ -1,6 +1,6 @@
-from database.connection import DatabaseConnection
-from models.usuario import Usuario
-from models.rol_usuario import RolUsuario
+from backend.database.connection import DatabaseConnection
+from backend.models.usuario import Usuario
+from backend.models.rol_usuario import RolUsuario
 
 
 class UsuarioService:

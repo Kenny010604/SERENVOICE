@@ -1,14 +1,20 @@
 # backend/routes/notificaciones_routes.py
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from services.notificaciones_service import NotificacionesService
-from utils.helpers import Helpers
-from utils.security_middleware import limiter
+from backend.services.notificaciones_service import NotificacionesService
+from backend.utils.helpers import Helpers
+from backend.utils.security_middleware import limiter
+from backend.utils.seguridad import role_required
+from backend.database.connection import DatabaseConnection
 
 bp = Blueprint('notificaciones', __name__, url_prefix='/api/notificaciones')
 
+# ============================================
+# ENDPOINTS DE NOTIFICACIONES DE USUARIO
+# ============================================
+
 @bp.route('/', methods=['GET'])
-@limiter.limit("30 per minute")  # Límite razonable para consulta de lista
+@limiter.limit("30 per minute")
 @jwt_required()
 def get_notifications():
     """Obtener notificaciones del usuario actual"""
@@ -37,7 +43,7 @@ def get_notifications():
         )
 
 @bp.route('/count', methods=['GET'])
-@limiter.limit("60 per minute")  # Permitir polling frecuente (cada segundo)
+@limiter.limit("60 per minute")
 @jwt_required()
 def get_unread_count():
     """Obtener contador de notificaciones no leídas"""
@@ -186,6 +192,49 @@ def get_urgent_notifications():
         )
 
 # ============================================
+# ENDPOINT DE PRUEBA
+# ============================================
+
+@bp.route('/test', methods=['POST'])
+@jwt_required()
+def crear_notificacion_test():
+    """Crear notificación de prueba para debug"""
+    try:
+        user_id = get_jwt_identity()
+        data = request.get_json() or {}
+        
+        titulo = data.get('titulo', '🧪 Notificación de prueba')
+        mensaje = data.get('mensaje', 'Esta es una notificación de prueba')
+        
+        notif_id = NotificacionesService.crear_notificacion(
+            id_usuario=user_id,
+            tipo_notificacion='test',
+            titulo=titulo,
+            mensaje=mensaje,
+            prioridad='media'
+        )
+        
+        if notif_id:
+            return Helpers.format_response(
+                success=True,
+                data={'id_notificacion': notif_id},
+                message='Notificación de prueba creada',
+                status=201
+            )
+        else:
+            return Helpers.format_response(
+                success=False,
+                message='Error al crear notificación',
+                status=500
+            )
+    except Exception as e:
+        return Helpers.format_response(
+            success=False,
+            message=f'Error: {str(e)}',
+            status=500
+        )
+
+# ============================================
 # ENDPOINTS DE PREFERENCIAS
 # ============================================
 
@@ -259,7 +308,7 @@ def pause_notifications():
     try:
         user_id = get_jwt_identity()
         data = request.get_json() or {}
-        horas = data.get('horas')  # None = pausar indefinidamente
+        horas = data.get('horas')
         
         result = NotificacionesService.pausar_notificaciones(user_id, horas)
         
@@ -310,12 +359,9 @@ def resume_notifications():
             status=500
         )
 
-
 # ============================================
 # GESTIÓN DE PLANTILLAS (ADMIN)
 # ============================================
-from utils.seguridad import role_required
-from database.connection import DatabaseConnection
 
 @bp.route('/plantillas', methods=['GET'])
 @jwt_required()
@@ -356,10 +402,10 @@ def create_plantilla():
     try:
         data = request.json
         
-        if not data or 'nombre' not in data or 'contenido' not in data:
+        if not data or 'tipo_notificacion' not in data:
             return Helpers.format_response(
                 success=False,
-                message='Nombre y contenido son requeridos',
+                message='Tipo de notificación es requerido',
                 status=400
             )
         
@@ -371,7 +417,7 @@ def create_plantilla():
             (tipo_notificacion, titulo_plantilla, mensaje_plantilla, prioridad_defecto, activa)
             VALUES (%s, %s, %s, %s, %s)
         """, (
-            data.get('tipo_notificacion', 'sistema'),
+            data.get('tipo_notificacion'),
             data.get('titulo_plantilla', ''),
             data.get('mensaje_plantilla', ''),
             data.get('prioridad_defecto', 'media'),
@@ -410,7 +456,8 @@ def update_plantilla(id_plantilla):
         
         cursor.execute("""
             UPDATE plantillas_notificacion
-            SET tipo_notificacion = %s, titulo_plantilla = %s, mensaje_plantilla = %s, prioridad_defecto = %s, activa = %s
+            SET tipo_notificacion = %s, titulo_plantilla = %s, 
+                mensaje_plantilla = %s, prioridad_defecto = %s, activa = %s
             WHERE id_plantilla = %s
         """, (
             data.get('tipo_notificacion'),
@@ -498,7 +545,6 @@ def toggle_plantilla(id_plantilla):
             status=500
         )
 
-
 # ============================================
 # CONFIGURACIÓN GLOBAL DE NOTIFICACIONES (ADMIN)
 # ============================================
@@ -509,7 +555,6 @@ def toggle_plantilla(id_plantilla):
 def get_configuracion():
     """Obtener configuración global de notificaciones"""
     try:
-        # Configuración por defecto
         config_default = {
             'notificaciones_email': True,
             'notificaciones_push': True,
@@ -555,7 +600,6 @@ def get_configuracion():
             status=500
         )
 
-
 @bp.route('/configuracion', methods=['PUT'])
 @jwt_required()
 @role_required(['admin'])
@@ -564,231 +608,96 @@ def update_configuracion():
     try:
         data = request.get_json() or {}
         
-        # Intentar crear la tabla si no existe
-        try:
-            conn = DatabaseConnection.get_connection()
-            cursor = conn.cursor()
-            
+        conn = DatabaseConnection.get_connection()
+        cursor = conn.cursor()
+        
+        # Crear tabla si no existe
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS configuracion_notificaciones (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                notificaciones_email BOOLEAN DEFAULT TRUE,
+                notificaciones_push BOOLEAN DEFAULT TRUE,
+                notificaciones_in_app BOOLEAN DEFAULT TRUE,
+                frecuencia_resumen VARCHAR(50) DEFAULT 'diario',
+                hora_resumen TIME DEFAULT '09:00:00',
+                alertas_criticas_inmediatas BOOLEAN DEFAULT TRUE,
+                recordatorio_inactividad BOOLEAN DEFAULT TRUE,
+                dias_inactividad INT DEFAULT 7,
+                notificar_nuevos_usuarios BOOLEAN DEFAULT TRUE,
+                notificar_alertas_resueltas BOOLEAN DEFAULT TRUE,
+                notificar_reportes_generados BOOLEAN DEFAULT TRUE,
+                fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            )
+        """)
+        conn.commit()
+        
+        # Verificar si existe configuración
+        cursor.execute("SELECT id FROM configuracion_notificaciones LIMIT 1")
+        existing = cursor.fetchone()
+        
+        if existing:
             cursor.execute("""
-                CREATE TABLE IF NOT EXISTS configuracion_notificaciones (
-                    id INT AUTO_INCREMENT PRIMARY KEY,
-                    notificaciones_email BOOLEAN DEFAULT TRUE,
-                    notificaciones_push BOOLEAN DEFAULT TRUE,
-                    notificaciones_in_app BOOLEAN DEFAULT TRUE,
-                    frecuencia_resumen VARCHAR(50) DEFAULT 'diario',
-                    hora_resumen TIME DEFAULT '09:00:00',
-                    alertas_criticas_inmediatas BOOLEAN DEFAULT TRUE,
-                    recordatorio_inactividad BOOLEAN DEFAULT TRUE,
-                    dias_inactividad INT DEFAULT 7,
-                    notificar_nuevos_usuarios BOOLEAN DEFAULT TRUE,
-                    notificar_alertas_resueltas BOOLEAN DEFAULT TRUE,
-                    notificar_reportes_generados BOOLEAN DEFAULT TRUE,
-                    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-                )
-            """)
-            conn.commit()
-            
-            # Verificar si existe una configuración
-            cursor.execute("SELECT id FROM configuracion_notificaciones LIMIT 1")
-            existing = cursor.fetchone()
-            
-            if existing:
-                # Actualizar
-                cursor.execute("""
-                    UPDATE configuracion_notificaciones SET
-                        notificaciones_email = %s,
-                        notificaciones_push = %s,
-                        notificaciones_in_app = %s,
-                        frecuencia_resumen = %s,
-                        hora_resumen = %s,
-                        alertas_criticas_inmediatas = %s,
-                        recordatorio_inactividad = %s,
-                        dias_inactividad = %s,
-                        notificar_nuevos_usuarios = %s,
-                        notificar_alertas_resueltas = %s,
-                        notificar_reportes_generados = %s
-                    WHERE id = %s
-                """, (
-                    data.get('notificaciones_email', True),
-                    data.get('notificaciones_push', True),
-                    data.get('notificaciones_in_app', True),
-                    data.get('frecuencia_resumen', 'diario'),
-                    data.get('hora_resumen', '09:00'),
-                    data.get('alertas_criticas_inmediatas', True),
-                    data.get('recordatorio_inactividad', True),
-                    data.get('dias_inactividad', 7),
-                    data.get('notificar_nuevos_usuarios', True),
-                    data.get('notificar_alertas_resueltas', True),
-                    data.get('notificar_reportes_generados', True),
-                    existing[0]
-                ))
-            else:
-                # Insertar
-                cursor.execute("""
-                    INSERT INTO configuracion_notificaciones 
-                    (notificaciones_email, notificaciones_push, notificaciones_in_app,
-                     frecuencia_resumen, hora_resumen, alertas_criticas_inmediatas,
-                     recordatorio_inactividad, dias_inactividad, notificar_nuevos_usuarios,
-                     notificar_alertas_resueltas, notificar_reportes_generados)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                """, (
-                    data.get('notificaciones_email', True),
-                    data.get('notificaciones_push', True),
-                    data.get('notificaciones_in_app', True),
-                    data.get('frecuencia_resumen', 'diario'),
-                    data.get('hora_resumen', '09:00'),
-                    data.get('alertas_criticas_inmediatas', True),
-                    data.get('recordatorio_inactividad', True),
-                    data.get('dias_inactividad', 7),
-                    data.get('notificar_nuevos_usuarios', True),
-                    data.get('notificar_alertas_resueltas', True),
-                    data.get('notificar_reportes_generados', True)
-                ))
-            
-            conn.commit()
-            cursor.close()
-            DatabaseConnection.return_connection(conn)
-            
-            return Helpers.format_response(
-                success=True,
-                message='Configuración actualizada correctamente',
-                status=200
-            )
-        except Exception as db_error:
-            print(f"[NOTIFICACIONES] Error de BD: {db_error}")
-            return Helpers.format_response(
-                success=False,
-                message=f'Error de base de datos: {str(db_error)}',
-                status=500
-            )
+                UPDATE configuracion_notificaciones SET
+                    notificaciones_email = %s,
+                    notificaciones_push = %s,
+                    notificaciones_in_app = %s,
+                    frecuencia_resumen = %s,
+                    hora_resumen = %s,
+                    alertas_criticas_inmediatas = %s,
+                    recordatorio_inactividad = %s,
+                    dias_inactividad = %s,
+                    notificar_nuevos_usuarios = %s,
+                    notificar_alertas_resueltas = %s,
+                    notificar_reportes_generados = %s
+                WHERE id = %s
+            """, (
+                data.get('notificaciones_email', True),
+                data.get('notificaciones_push', True),
+                data.get('notificaciones_in_app', True),
+                data.get('frecuencia_resumen', 'diario'),
+                data.get('hora_resumen', '09:00'),
+                data.get('alertas_criticas_inmediatas', True),
+                data.get('recordatorio_inactividad', True),
+                data.get('dias_inactividad', 7),
+                data.get('notificar_nuevos_usuarios', True),
+                data.get('notificar_alertas_resueltas', True),
+                data.get('notificar_reportes_generados', True),
+                existing[0]
+            ))
+        else:
+            cursor.execute("""
+                INSERT INTO configuracion_notificaciones 
+                (notificaciones_email, notificaciones_push, notificaciones_in_app,
+                 frecuencia_resumen, hora_resumen, alertas_criticas_inmediatas,
+                 recordatorio_inactividad, dias_inactividad, notificar_nuevos_usuarios,
+                 notificar_alertas_resueltas, notificar_reportes_generados)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """, (
+                data.get('notificaciones_email', True),
+                data.get('notificaciones_push', True),
+                data.get('notificaciones_in_app', True),
+                data.get('frecuencia_resumen', 'diario'),
+                data.get('hora_resumen', '09:00'),
+                data.get('alertas_criticas_inmediatas', True),
+                data.get('recordatorio_inactividad', True),
+                data.get('dias_inactividad', 7),
+                data.get('notificar_nuevos_usuarios', True),
+                data.get('notificar_alertas_resueltas', True),
+                data.get('notificar_reportes_generados', True)
+            ))
+        
+        conn.commit()
+        cursor.close()
+        DatabaseConnection.return_connection(conn)
+        
+        return Helpers.format_response(
+            success=True,
+            message='Configuración actualizada correctamente',
+            status=200
+        )
     except Exception as e:
         return Helpers.format_response(
             success=False,
             message=f'Error al actualizar configuración: {str(e)}',
-            status=500
-        )
-
-
-# ==============================================================================
-# ENDPOINTS DE REMINDERS (Para administradores o cron jobs)
-# ==============================================================================
-
-@bp.route('/reminders/run', methods=['POST'])
-@limiter.limit("5 per minute")
-@jwt_required()
-def run_reminders():
-    """
-    Ejecutar reminders manualmente (solo administradores)
-    ---
-    tags:
-      - Notificaciones
-    security:
-      - Bearer: []
-    parameters:
-      - name: type
-        in: query
-        type: string
-        enum: [all, voice, activity, session]
-        default: all
-        description: Tipo de reminder a ejecutar
-    responses:
-      200:
-        description: Resultado de ejecución de reminders
-      403:
-        description: No autorizado
-    """
-    try:
-        from utils.seguridad import Seguridad
-        from services.reminders_service import RemindersService
-        
-        user_id = get_jwt_identity()
-        
-        # Verificar que sea admin
-        if not Seguridad.user_has_role(user_id, 'admin'):
-            return Helpers.format_response(
-                success=False,
-                message='No tienes permisos para ejecutar reminders',
-                status=403
-            )
-        
-        reminder_type = request.args.get('type', 'all')
-        
-        results = {}
-        
-        if reminder_type == 'all':
-            results = RemindersService.run_all_reminders()
-        elif reminder_type == 'voice':
-            results['voice_reminders'] = RemindersService.send_voice_analysis_reminders()
-        elif reminder_type == 'activity':
-            results['activity_reminders'] = RemindersService.send_activity_deadline_reminders()
-        elif reminder_type == 'session':
-            results['session_reminders'] = RemindersService.send_session_participation_reminders()
-        else:
-            return Helpers.format_response(
-                success=False,
-                message='Tipo de reminder no válido',
-                status=400
-            )
-        
-        return Helpers.format_response(
-            success=True,
-            data=results,
-            message='Reminders ejecutados correctamente',
-            status=200
-        )
-    except Exception as e:
-        print(f"[REMINDERS] Error ejecutando reminders: {e}")
-        return Helpers.format_response(
-            success=False,
-            message=f'Error al ejecutar reminders: {str(e)}',
-            status=500
-        )
-
-
-@bp.route('/reminders/stats', methods=['GET'])
-@limiter.limit("10 per minute")
-@jwt_required()
-def get_reminder_stats():
-    """
-    Obtener estadísticas de reminders pendientes (solo administradores)
-    ---
-    tags:
-      - Notificaciones
-    security:
-      - Bearer: []
-    responses:
-      200:
-        description: Estadísticas de reminders
-    """
-    try:
-        from utils.seguridad import Seguridad
-        from services.reminders_service import RemindersService
-        
-        user_id = get_jwt_identity()
-        
-        # Verificar que sea admin
-        if not Seguridad.user_has_role(user_id, 'admin'):
-            return Helpers.format_response(
-                success=False,
-                message='No tienes permisos para ver estadísticas de reminders',
-                status=403
-            )
-        
-        stats = {
-            'usuarios_sin_analisis': len(RemindersService.get_users_needing_voice_reminder(2)),
-            'actividades_por_vencer': len(RemindersService.get_activities_expiring_soon(1)),
-            'sesiones_con_participantes_pendientes': len(RemindersService.get_active_sessions_needing_reminder())
-        }
-        
-        return Helpers.format_response(
-            success=True,
-            data=stats,
-            message='Estadísticas obtenidas correctamente',
-            status=200
-        )
-    except Exception as e:
-        return Helpers.format_response(
-            success=False,
-            message=f'Error al obtener estadísticas: {str(e)}',
             status=500
         )

@@ -1,6 +1,6 @@
 # backend/models/refresh_token.py
 from typing import Optional, Dict, List
-from database.connection import DatabaseConnection
+from backend.database.connection import DatabaseConnection
 from datetime import datetime, timedelta
 import hashlib
 import secrets

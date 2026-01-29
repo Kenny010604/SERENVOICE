@@ -7,6 +7,8 @@ import JuegoPuzzle from "../../../components/Juegos/JuegoPuzzle";
 import JuegoMemoria from "../../../components/Juegos/JuegoMemoria";
 import JuegoMandala from "../../../components/Juegos/JuegoMandala";
 import JuegoMindfulness from "../../../components/Juegos/JuegoMindfulness";
+import { colors } from "../../../constants/theme";
+import { LinearGradient } from "expo-linear-gradient";
 
 // Tipos
 interface Juego {
@@ -157,18 +159,19 @@ const JuegoContainer: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: colors.background.primary,
   },
   errorContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
+    backgroundColor: colors.background.primary,
   },
   errorTitle: {
     fontSize: 24,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.text.primary,
     marginBottom: 20,
   },
   unavailableContainer: {
@@ -176,27 +179,28 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
+    backgroundColor: colors.background.primary,
   },
   unavailableTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.text.primary,
     marginBottom: 10,
     textAlign: "center",
   },
   unavailableText: {
     fontSize: 16,
-    color: "#666",
+    color: colors.text.secondary,
     marginBottom: 30,
   },
   button: {
-    backgroundColor: "#007AFF",
+    backgroundColor: colors.accent.primary,
     paddingHorizontal: 30,
     paddingVertical: 12,
     borderRadius: 8,
   },
   buttonText: {
-    color: "#fff",
+    color: colors.background.primary,
     fontSize: 16,
     fontWeight: "600",
   },

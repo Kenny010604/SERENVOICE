@@ -277,7 +277,7 @@ export default function Analisis() {
       console.log("📦 FormData preparado");
 
       const response = await fetch(
-        `${Config.API_URL}${ApiEndpoints.AUDIO.ANALYZE}`,
+        `${Config.API_URL}/api${ApiEndpoints.AUDIO.ANALYZE}`,
         {
           method: "POST",
           body: formData,
@@ -807,17 +807,17 @@ const styles = StyleSheet.create({
   emotionsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 10,
+    marginHorizontal: -5,
     justifyContent: "space-between",
   },
   emotionCard: {
-    width: (width - 72) / 2,
+    width: '48%',
     backgroundColor: "#2d4a5e",
     borderRadius: 12,
     padding: 14,
     alignItems: "center",
     borderWidth: 2,
-    marginBottom: 6,
+    marginBottom: 10,
   },
   emotionCardLabel: {
     fontSize: 13,

@@ -1,10 +1,10 @@
 from flask import Blueprint, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from services.usuario_service import UsuarioService
-from services.resultados_service import ResultadosService
-from utils.helpers import Helpers
-from utils.seguridad import role_required
-from database.connection import DatabaseConnection, get_db_connection
+from backend.services.usuario_service import UsuarioService
+from backend.services.resultados_service import ResultadosService
+from backend.utils.helpers import Helpers
+from backend.utils.seguridad import role_required
+from backend.database.connection import DatabaseConnection, get_db_connection
 import os
 from werkzeug.utils import secure_filename
 
@@ -252,7 +252,7 @@ def get_statistics():
 @jwt_required()
 def get_usuarios_simple():
     print("\n" + "="*60)
-    print("[INFO] ENDPOINT /api/usuarios/lista LLAMADO")
+    print("[INFO] ENDPOINT /usuarios/lista LLAMADO")
     print("="*60)
     
     current_user_id = get_jwt_identity()

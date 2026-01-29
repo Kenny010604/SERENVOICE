@@ -1,9 +1,11 @@
 import React, { useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import "../../global.css";
 import PageCard from "../../components/Shared/PageCard";
-import { FaUser, FaEnvelope, FaCalendarAlt } from "react-icons/fa";
+import { FaUser, FaEnvelope, FaCalendarAlt, FaArrowLeft } from "react-icons/fa";
 
 const Perfil = ({ user = {} }) => {
+  const navigate = useNavigate();
   const u = user.nombres
     ? user
     : {
@@ -29,8 +31,42 @@ const Perfil = ({ user = {} }) => {
           size="xl"
           className="reveal"
           data-revealdelay="60"
+          style={{ position: 'relative' }}
         >
-          <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+          {/* Botón Volver - esquina superior izquierda */}
+          <button
+            onClick={() => navigate(-1)}
+            className="btn-volver"
+            style={{
+              position: 'absolute',
+              top: '1.5rem',
+              left: '1.5rem',
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.5rem",
+              padding: "0.5rem 1rem",
+              background: "var(--color-panel)",
+              border: "1px solid var(--color-border)",
+              borderRadius: "8px",
+              cursor: "pointer",
+              color: "var(--color-text-main)",
+              fontSize: "0.9rem",
+              transition: "all 0.2s ease",
+              zIndex: 10
+            }}
+            onMouseOver={(e) => {
+              e.currentTarget.style.background = "var(--color-primary)";
+              e.currentTarget.style.color = "white";
+            }}
+            onMouseOut={(e) => {
+              e.currentTarget.style.background = "var(--color-panel)";
+              e.currentTarget.style.color = "var(--color-text-main)";
+            }}
+          >
+            <FaArrowLeft /> Volver
+          </button>
+
+          <div style={{ display: "flex", gap: "1rem", alignItems: "center", marginTop: "3rem" }}>
             <FaUser size={48} />
             <div>
               <h2>

@@ -1,14 +1,14 @@
 # backend/routes/recomendaciones_routes.py
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from models.recomendacion import Recomendacion
-from models.resultado_analisis import ResultadoAnalisis
-from models.analisis import Analisis
-from models.audio import Audio
-from database.connection import DatabaseConnection
-from utils.helpers import Helpers
-from utils.seguridad import role_required
-from database.connection import DatabaseConnection
+from backend.models.recomendacion import Recomendacion
+from backend.models.resultado_analisis import ResultadoAnalisis
+from backend.models.analisis import Analisis
+from backend.models.audio import Audio
+from backend.database.connection import DatabaseConnection
+from backend.utils.helpers import Helpers
+from backend.utils.seguridad import role_required
+from backend.database.connection import DatabaseConnection
 
 bp = Blueprint('recomendaciones', __name__, url_prefix='/api/recomendaciones')
 

@@ -1,5 +1,5 @@
 from flask import Blueprint, request, jsonify
-from services.email_service import email_service
+from backend.services.email_service import email_service
 
 
 bp = Blueprint('contact', __name__, url_prefix='/api/contact')

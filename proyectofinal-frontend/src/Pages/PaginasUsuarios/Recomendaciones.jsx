@@ -19,7 +19,10 @@ import {
   FaThumbsDown,
   FaCalendarAlt,
   FaSync,
-  FaMicrophone
+  FaMicrophone,
+  FaArrowLeft,
+  FaFilter,
+  FaTimes
 } from "react-icons/fa";
 import apiClient from '../../services/apiClient';
 import api from '../../config/api';
@@ -35,6 +38,17 @@ const Recomendaciones = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const cardRef = useRef(null);
 
+  // Estados para filtros
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState({
+    tipo: "",
+    prioridad: "",
+    aplicada: "",
+    fecha_inicio: "",
+    fecha_fin: ""
+  });
+  const [appliedFilters, setAppliedFilters] = useState({});
+
   useEffect(() => {
     fetchRecomendaciones();
   }, []);
@@ -47,12 +61,28 @@ const Recomendaciones = () => {
       cardRef.current.classList.add("reveal-visible");
   }, [recs]);
 
-  const fetchRecomendaciones = async () => {
+  const fetchRecomendaciones = async (filterParams = {}) => {
     setLoading(true);
     setError(null);
     try {
-      console.log('[Recomendaciones] Cargando recomendaciones del usuario...');
-      const response = await apiClient.get(api.endpoints.recomendaciones.list);
+      console.log('[Recomendaciones] Cargando recomendaciones del usuario...', filterParams);
+      
+      // Construir query params
+      const params = new URLSearchParams();
+      if (filterParams.tipo) params.append('tipo', filterParams.tipo);
+      if (filterParams.prioridad) params.append('prioridad', filterParams.prioridad);
+      if (filterParams.aplicada !== undefined && filterParams.aplicada !== "") {
+        params.append('aplicada', filterParams.aplicada);
+      }
+      if (filterParams.fecha_inicio) params.append('fecha_inicio', filterParams.fecha_inicio);
+      if (filterParams.fecha_fin) params.append('fecha_fin', filterParams.fecha_fin);
+      
+      const queryString = params.toString();
+      const url = queryString 
+        ? `${api.endpoints.recomendaciones.list}?${queryString}`
+        : api.endpoints.recomendaciones.list;
+      
+      const response = await apiClient.get(url);
       console.log('[Recomendaciones] Respuesta:', response.data);
       const data = response.data;
       if (data?.success) {
@@ -68,6 +98,70 @@ const Recomendaciones = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleApplyFilters = () => {
+    const activeFilters = {};
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== "" && value !== undefined) {
+        activeFilters[key] = value;
+      }
+    });
+    setAppliedFilters(activeFilters);
+    setCurrentPage(1);
+    fetchRecomendaciones(activeFilters);
+  };
+
+  const handleClearFilters = () => {
+    setFilters({
+      tipo: "",
+      prioridad: "",
+      aplicada: "",
+      fecha_inicio: "",
+      fecha_fin: ""
+    });
+    setAppliedFilters({});
+    setCurrentPage(1);
+    fetchRecomendaciones({});
+  };
+
+  const removeFilter = (key) => {
+    const newFilters = { ...filters, [key]: "" };
+    setFilters(newFilters);
+    const activeFilters = {};
+    Object.entries(newFilters).forEach(([k, v]) => {
+      if (v !== "" && v !== undefined) {
+        activeFilters[k] = v;
+      }
+    });
+    setAppliedFilters(activeFilters);
+    setCurrentPage(1);
+    fetchRecomendaciones(activeFilters);
+  };
+
+  const getFilterLabel = (key, value) => {
+    const labels = {
+      tipo: {
+        respiracion: "Tipo: Respiración",
+        pausa_activa: "Tipo: Pausa Activa",
+        meditacion: "Tipo: Meditación",
+        ejercicio: "Tipo: Ejercicio",
+        profesional: "Tipo: Profesional",
+        habito: "Tipo: Hábito"
+      },
+      prioridad: {
+        alta: "Prioridad: Alta",
+        media: "Prioridad: Media",
+        baja: "Prioridad: Baja"
+      },
+      aplicada: {
+        "1": "Estado: Aplicada",
+        "0": "Estado: Pendiente"
+      }
+    };
+    if (key === "fecha_inicio") return `Desde: ${value}`;
+    if (key === "fecha_fin") return `Hasta: ${value}`;
+    return labels[key]?.[value] || `${key}: ${value}`;
   };
 
   const markApplied = async (id) => {
@@ -152,12 +246,250 @@ const Recomendaciones = () => {
         className="reveal"
         data-revealdelay="60"
       >
+        {/* Botón Volver */}
+        <button
+          onClick={() => navigate(-1)}
+          className="btn-volver"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            padding: "0.5rem 1rem",
+            background: "var(--color-panel)",
+            border: "1px solid var(--color-border)",
+            borderRadius: "8px",
+            cursor: "pointer",
+            color: "var(--color-text-main)",
+            fontSize: "0.9rem",
+            marginBottom: "1rem",
+            transition: "all 0.2s ease"
+          }}
+          onMouseOver={(e) => {
+            e.currentTarget.style.background = "var(--color-primary)";
+            e.currentTarget.style.color = "white";
+          }}
+          onMouseOut={(e) => {
+            e.currentTarget.style.background = "var(--color-panel)";
+            e.currentTarget.style.color = "var(--color-text-main)";
+          }}
+        >
+          <FaArrowLeft /> Volver
+        </button>
+
         <h2>
           <FaHeart /> Recomendaciones
         </h2>
         <p style={{ color: "var(--color-text-secondary)" }}>
           Sigue las recomendaciones personalizadas generadas por el sistema basadas en tus análisis emocionales.
         </p>
+
+        {/* Panel de Filtros */}
+        <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.5rem",
+              padding: "0.5rem 1rem",
+              background: showFilters ? "var(--color-primary)" : "var(--color-panel)",
+              color: showFilters ? "white" : "var(--color-text-main)",
+              border: "1px solid var(--color-border)",
+              borderRadius: "8px",
+              cursor: "pointer",
+              fontSize: "0.9rem"
+            }}
+          >
+            <FaFilter /> {showFilters ? "Ocultar filtros" : "Mostrar filtros"}
+          </button>
+
+          {showFilters && (
+            <div className="panel" style={{ padding: "1rem", marginTop: "1rem" }}>
+              <div style={{ 
+                display: "grid", 
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", 
+                gap: "1rem",
+                marginBottom: "1rem"
+              }}>
+                {/* Filtro por Tipo */}
+                <div>
+                  <label style={{ display: "block", marginBottom: "0.5rem", fontSize: "0.85rem", color: "var(--color-text-secondary)" }}>
+                    Tipo
+                  </label>
+                  <select
+                    value={filters.tipo}
+                    onChange={(e) => setFilters({ ...filters, tipo: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "0.5rem",
+                      borderRadius: "6px",
+                      border: "1px solid var(--color-border)",
+                      background: "var(--color-bg)",
+                      color: "var(--color-text-main)"
+                    }}
+                  >
+                    <option value="">Todos</option>
+                    <option value="respiracion">Respiración</option>
+                    <option value="pausa_activa">Pausa Activa</option>
+                    <option value="meditacion">Meditación</option>
+                    <option value="ejercicio">Ejercicio</option>
+                    <option value="profesional">Profesional</option>
+                    <option value="habito">Hábito</option>
+                  </select>
+                </div>
+
+                {/* Filtro por Prioridad */}
+                <div>
+                  <label style={{ display: "block", marginBottom: "0.5rem", fontSize: "0.85rem", color: "var(--color-text-secondary)" }}>
+                    Prioridad
+                  </label>
+                  <select
+                    value={filters.prioridad}
+                    onChange={(e) => setFilters({ ...filters, prioridad: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "0.5rem",
+                      borderRadius: "6px",
+                      border: "1px solid var(--color-border)",
+                      background: "var(--color-bg)",
+                      color: "var(--color-text-main)"
+                    }}
+                  >
+                    <option value="">Todas</option>
+                    <option value="alta">Alta</option>
+                    <option value="media">Media</option>
+                    <option value="baja">Baja</option>
+                  </select>
+                </div>
+
+                {/* Filtro por Estado (Aplicada) */}
+                <div>
+                  <label style={{ display: "block", marginBottom: "0.5rem", fontSize: "0.85rem", color: "var(--color-text-secondary)" }}>
+                    Estado
+                  </label>
+                  <select
+                    value={filters.aplicada}
+                    onChange={(e) => setFilters({ ...filters, aplicada: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "0.5rem",
+                      borderRadius: "6px",
+                      border: "1px solid var(--color-border)",
+                      background: "var(--color-bg)",
+                      color: "var(--color-text-main)"
+                    }}
+                  >
+                    <option value="">Todos</option>
+                    <option value="1">Aplicadas</option>
+                    <option value="0">Pendientes</option>
+                  </select>
+                </div>
+
+                {/* Fecha Inicio */}
+                <div>
+                  <label style={{ display: "block", marginBottom: "0.5rem", fontSize: "0.85rem", color: "var(--color-text-secondary)" }}>
+                    Desde
+                  </label>
+                  <input
+                    type="date"
+                    value={filters.fecha_inicio}
+                    onChange={(e) => setFilters({ ...filters, fecha_inicio: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "0.5rem",
+                      borderRadius: "6px",
+                      border: "1px solid var(--color-border)",
+                      background: "var(--color-bg)",
+                      color: "var(--color-text-main)"
+                    }}
+                  />
+                </div>
+
+                {/* Fecha Fin */}
+                <div>
+                  <label style={{ display: "block", marginBottom: "0.5rem", fontSize: "0.85rem", color: "var(--color-text-secondary)" }}>
+                    Hasta
+                  </label>
+                  <input
+                    type="date"
+                    value={filters.fecha_fin}
+                    onChange={(e) => setFilters({ ...filters, fecha_fin: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "0.5rem",
+                      borderRadius: "6px",
+                      border: "1px solid var(--color-border)",
+                      background: "var(--color-bg)",
+                      color: "var(--color-text-main)"
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                <button
+                  onClick={handleApplyFilters}
+                  style={{
+                    padding: "0.5rem 1rem",
+                    background: "var(--color-primary)",
+                    color: "white",
+                    border: "none",
+                    borderRadius: "6px",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.5rem"
+                  }}
+                >
+                  <FaFilter /> Aplicar filtros
+                </button>
+                <button
+                  onClick={handleClearFilters}
+                  style={{
+                    padding: "0.5rem 1rem",
+                    background: "var(--color-panel)",
+                    color: "var(--color-text-main)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: "6px",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.5rem"
+                  }}
+                >
+                  <FaTimes /> Limpiar
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Tags de filtros aplicados */}
+          {Object.keys(appliedFilters).length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "1rem" }}>
+              {Object.entries(appliedFilters).map(([key, value]) => (
+                <span
+                  key={key}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                    padding: "0.25rem 0.75rem",
+                    background: "var(--color-primary)",
+                    color: "white",
+                    borderRadius: "20px",
+                    fontSize: "0.8rem"
+                  }}
+                >
+                  {getFilterLabel(key, value)}
+                  <FaTimes
+                    style={{ cursor: "pointer" }}
+                    onClick={() => removeFilter(key)}
+                  />
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
 
         {error && (
           <div style={{
@@ -180,7 +512,9 @@ const Recomendaciones = () => {
             <div className="panel" style={{ padding: 24, textAlign: 'center' }}>
               <FaLeaf size={48} style={{ color: 'var(--color-text-secondary)', marginBottom: 12 }} />
               <p style={{ color: "var(--color-text-secondary)", margin: 0 }}>
-                No tienes recomendaciones todavía. Realiza un análisis de voz para recibir recomendaciones personalizadas.
+                {Object.keys(appliedFilters).length > 0 
+                  ? "No se encontraron recomendaciones con los filtros aplicados."
+                  : "No tienes recomendaciones todavía. Realiza un análisis de voz para recibir recomendaciones personalizadas."}
               </p>
             </div>
           )}

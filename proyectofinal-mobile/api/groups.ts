@@ -1,7 +1,7 @@
 import api from "./config";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-const BASE = "/api/grupos";
+const BASE = "/grupos";
 
 // Helper para obtener token
 const getAuthHeader = async () => {
@@ -176,6 +176,42 @@ const groupsApi = {
     return res.data;
   },
 
+  /**
+   * Obtener detalles de una actividad
+   */
+  obtenerActividad: async (idActividad: number) => {
+    const headers = await getAuthHeader();
+    const res = await api.get(`${BASE}/actividades/${idActividad}`, { headers });
+    return res.data;
+  },
+
+  /**
+   * Iniciar una actividad
+   */
+  iniciarActividad: async (idActividad: number) => {
+    const headers = await getAuthHeader();
+    const res = await api.post(`${BASE}/actividades/${idActividad}/iniciar`, {}, { headers });
+    return res.data;
+  },
+
+  /**
+   * Registrar participación en una actividad
+   */
+  participarEnActividad: async (idActividad: number, data?: any) => {
+    const headers = await getAuthHeader();
+    const res = await api.post(`${BASE}/actividades/${idActividad}/participar`, data || {}, { headers });
+    return res.data;
+  },
+
+  /**
+   * Marcar participación como completada
+   */
+  completarParticipacion: async (idParticipacion: number, data?: any) => {
+    const headers = await getAuthHeader();
+    const res = await api.put(`${BASE}/participacion/${idParticipacion}/completar`, data || {}, { headers });
+    return res.data;
+  },
+
   // =====================
   // BÚSQUEDA DE USUARIOS
   // =====================
@@ -185,7 +221,7 @@ const groupsApi = {
    */
   buscarUsuarios: async (query: string) => {
     const headers = await getAuthHeader();
-    const res = await api.get(`/api/usuarios/search`, { 
+    const res = await api.get(`/usuarios/search`, { 
       headers,
       params: { query: query, limit: 10 }
     });

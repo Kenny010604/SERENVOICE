@@ -1,9 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
+import { FaArrowLeft } from 'react-icons/fa';
 import groupsService from '../../services/groupsService';
 
 export default function ActividadesGrupo(){
   const { id } = useParams();
+  const navigate = useNavigate();
   const [actividades, setActividades] = useState([]);
   const [nuevo, setNuevo] = useState({ titulo:'', descripcion:'' });
   const [loading, setLoading] = useState(true);
@@ -27,6 +29,36 @@ export default function ActividadesGrupo(){
 
   return (
     <div className="actividades-grupo-content page-content">
+      {/* Botón Volver */}
+      <button
+        onClick={() => navigate(-1)}
+        className="btn-volver"
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "0.5rem",
+          padding: "0.5rem 1rem",
+          background: "var(--color-panel)",
+          border: "1px solid var(--color-border)",
+          borderRadius: "8px",
+          cursor: "pointer",
+          color: "var(--color-text-main)",
+          fontSize: "0.9rem",
+          marginBottom: "1rem",
+          transition: "all 0.2s ease"
+        }}
+        onMouseOver={(e) => {
+          e.currentTarget.style.background = "var(--color-primary)";
+          e.currentTarget.style.color = "white";
+        }}
+        onMouseOut={(e) => {
+          e.currentTarget.style.background = "var(--color-panel)";
+          e.currentTarget.style.color = "var(--color-text-main)";
+        }}
+      >
+        <FaArrowLeft /> Volver
+      </button>
+
       <h2>Actividades del grupo</h2>
       <form onSubmit={crear} style={{marginBottom:12}}>
         <input placeholder="Título" required value={nuevo.titulo} onChange={e=>setNuevo(n=>({...n,titulo:e.target.value}))} />

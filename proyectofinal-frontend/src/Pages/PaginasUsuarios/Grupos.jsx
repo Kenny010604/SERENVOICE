@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import groupsService from '../../services/groupsService';
 import { Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { FaUsers, FaEdit, FaTrash, FaPlus, FaSearch } from 'react-icons/fa';
+import { FaUsers, FaEdit, FaTrash, FaPlus, FaSearch, FaArrowLeft } from 'react-icons/fa';
 import authService from '../../services/authService';
 import '../../global.css';
 import PageCard from '../../components/Shared/PageCard';
@@ -91,6 +91,36 @@ export default function Grupos() {
   return (
     <div className="grupos-content page-content">
       <PageCard size="xl">
+        {/* Botón Volver */}
+        <button
+          onClick={() => navigate(-1)}
+          className="btn-volver"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            padding: "0.5rem 1rem",
+            background: "var(--color-panel)",
+            border: "1px solid var(--color-border)",
+            borderRadius: "8px",
+            cursor: "pointer",
+            color: "var(--color-text-main)",
+            fontSize: "0.9rem",
+            marginBottom: "1rem",
+            transition: "all 0.2s ease"
+          }}
+          onMouseOver={(e) => {
+            e.currentTarget.style.background = "var(--color-primary)";
+            e.currentTarget.style.color = "white";
+          }}
+          onMouseOut={(e) => {
+            e.currentTarget.style.background = "var(--color-panel)";
+            e.currentTarget.style.color = "var(--color-text-main)";
+          }}
+        >
+          <FaArrowLeft /> Volver
+        </button>
+
         {/* Header */}
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'1rem',marginBottom:'1.5rem'}}>
           <h2 style={{margin:0,color:'var(--color-text-main)',display:'flex',alignItems:'center',gap:'0.5rem'}}>

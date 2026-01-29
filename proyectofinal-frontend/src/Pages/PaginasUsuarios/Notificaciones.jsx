@@ -10,7 +10,8 @@ import {
   FaTrash,
   FaArchive,
   FaCog,
-  FaFilter
+  FaFilter,
+  FaArrowLeft
 } from 'react-icons/fa';
 import '../../styles/Notificaciones.css';
 
@@ -100,7 +101,6 @@ const Notificaciones = () => {
 
   const handleDelete = async (e, id) => {
     e.stopPropagation();
-    const notificacion = notificaciones.find(n => n.id_notificacion === id);
     setConfirmDialog({
       isOpen: true,
       type: 'danger',
@@ -156,6 +156,36 @@ const Notificaciones = () => {
   return (
     <div className="notificaciones-content page-content">
         <PageCard size="xl">
+        {/* Botón Volver */}
+        <button
+          onClick={() => navigate(-1)}
+          className="btn-volver"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            padding: "0.5rem 1rem",
+            background: "var(--color-panel)",
+            border: "1px solid var(--color-border)",
+            borderRadius: "8px",
+            cursor: "pointer",
+            color: "var(--color-text-main)",
+            fontSize: "0.9rem",
+            marginBottom: "1rem",
+            transition: "all 0.2s ease"
+          }}
+          onMouseOver={(e) => {
+            e.currentTarget.style.background = "var(--color-primary)";
+            e.currentTarget.style.color = "white";
+          }}
+          onMouseOut={(e) => {
+            e.currentTarget.style.background = "var(--color-panel)";
+            e.currentTarget.style.color = "var(--color-text-main)";
+          }}
+        >
+          <FaArrowLeft /> Volver
+        </button>
+
         <div className="notificaciones-header">
           <div className="header-title">
             <h1>📬 Notificaciones</h1>

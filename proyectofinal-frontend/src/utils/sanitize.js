@@ -100,7 +100,7 @@ export const sanitizeUrl = (url, allowedProtocols = ['http:', 'https:', 'mailto:
     }
     
     return parsed.href;
-  } catch (e) {
+  } catch {
     // Si no es una URL válida, podría ser una ruta relativa
     if (url.match(/^[a-zA-Z0-9/._-]+$/)) {
       return url;
@@ -180,7 +180,8 @@ export const sanitizeInput = (input, options = {}) => {
   
   let result = input
     // Remover caracteres de control (excepto espacios y newlines)
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     // Normalizar espacios múltiples
     .replace(/\s+/g, ' ');
   

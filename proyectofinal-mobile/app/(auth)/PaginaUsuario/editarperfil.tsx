@@ -17,6 +17,7 @@ import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "../../../hooks/useAuth"; // ✅ Usar el hook
+import { colors } from "../../../constants/theme";
 
 const ActualizarPerfil: React.FC = () => {
   const router = useRouter();
@@ -317,7 +318,7 @@ const ActualizarPerfil: React.FC = () => {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#6366F1" />
+          <ActivityIndicator size="large" color={colors.accent.primary} />
           <Text style={styles.loadingText}>Cargando datos del usuario...</Text>
         </View>
       </SafeAreaView>
@@ -333,7 +334,7 @@ const ActualizarPerfil: React.FC = () => {
             style={styles.backButton}
             onPress={() => router.back()}
           >
-            <Ionicons name="arrow-back" size={24} color="#1F2937" />
+            <Ionicons name="arrow-back" size={24} color={colors.text.primary} />
           </TouchableOpacity>
           <Text style={styles.title}>Actualizar Perfil</Text>
           <View style={{ width: 40 }} />
@@ -348,7 +349,7 @@ const ActualizarPerfil: React.FC = () => {
               <Image source={{ uri: fotoPerfil }} style={styles.avatarImage} />
             ) : (
               <View style={styles.avatar}>
-                <Ionicons name="person-outline" size={48} color="#6B7280" />
+                <Ionicons name="person-outline" size={48} color={colors.text.secondary} />
               </View>
             )}
 
@@ -365,7 +366,7 @@ const ActualizarPerfil: React.FC = () => {
                 style={styles.removePhoto}
                 onPress={handleRemoverFoto}
               >
-                <Ionicons name="trash-outline" size={16} color="#DC2626" />
+                <Ionicons name="trash-outline" size={16} color={colors.status.error} />
                 <Text style={styles.removePhotoText}>Quitar foto</Text>
               </TouchableOpacity>
             )}
@@ -377,20 +378,22 @@ const ActualizarPerfil: React.FC = () => {
           <Text style={styles.sectionTitle}>Datos personales</Text>
 
           <View style={styles.inputGroup}>
-            <Ionicons name="person-outline" size={20} color="#6B7280" />
+            <Ionicons name="person-outline" size={20} color={colors.text.secondary} />
             <TextInput
               style={styles.input}
               placeholder="Nombre"
+              placeholderTextColor={colors.text.muted}
               value={formData.nombre}
               onChangeText={(text) => handleInputChange("nombre", text)}
             />
           </View>
 
           <View style={styles.inputGroup}>
-            <Ionicons name="person-outline" size={20} color="#6B7280" />
+            <Ionicons name="person-outline" size={20} color={colors.text.secondary} />
             <TextInput
               style={styles.input}
               placeholder="Apellido"
+              placeholderTextColor={colors.text.muted}
               value={formData.apellido}
               onChangeText={(text) => handleInputChange("apellido", text)}
             />
@@ -404,7 +407,7 @@ const ActualizarPerfil: React.FC = () => {
           <View
             style={[styles.inputGroup, isGoogleUser && styles.disabledInput]}
           >
-            <Ionicons name="mail-outline" size={20} color="#6B7280" />
+            <Ionicons name="mail-outline" size={20} color={colors.text.secondary} />
             <TextInput
               style={styles.input}
               placeholder="Correo electrónico"
@@ -417,7 +420,7 @@ const ActualizarPerfil: React.FC = () => {
 
           {isGoogleUser && (
             <View style={styles.googleWarning}>
-              <Ionicons name="information-circle" size={16} color="#EF4444" />
+              <Ionicons name="information-circle" size={16} color={colors.status.error} />
               <Text style={styles.googleWarningText}>
                 El correo no se puede cambiar en cuentas de Google
               </Text>
@@ -430,7 +433,7 @@ const ActualizarPerfil: React.FC = () => {
           <Text style={styles.sectionTitle}>Información adicional</Text>
 
           <View style={styles.inputGroup}>
-            <Ionicons name="male-female-outline" size={20} color="#6B7280" />
+            <Ionicons name="male-female-outline" size={20} color={colors.text.secondary} />
             <View style={styles.pickerContainer}>
               <Text style={styles.pickerLabel}>Género:</Text>
               <View style={styles.genderButtons}>
@@ -487,10 +490,11 @@ const ActualizarPerfil: React.FC = () => {
           </View>
 
           <View style={styles.inputGroup}>
-            <Ionicons name="calendar-outline" size={20} color="#6B7280" />
+            <Ionicons name="calendar-outline" size={20} color={colors.text.secondary} />
             <TextInput
               style={styles.input}
               placeholder="Fecha de nacimiento (YYYY-MM-DD)"
+              placeholderTextColor={colors.text.muted}
               value={formData.fecha_nacimiento}
               onChangeText={(text) =>
                 handleInputChange("fecha_nacimiento", text)
@@ -505,10 +509,11 @@ const ActualizarPerfil: React.FC = () => {
             <Text style={styles.sectionTitle}>Cambiar contraseña</Text>
 
             <View style={styles.inputGroup}>
-              <Ionicons name="lock-closed-outline" size={20} color="#6B7280" />
+              <Ionicons name="lock-closed-outline" size={20} color={colors.text.secondary} />
               <TextInput
                 style={styles.input}
                 placeholder="Contraseña actual"
+                placeholderTextColor={colors.text.muted}
                 secureTextEntry={!showPassword}
                 value={formData.contraseñaActual}
                 onChangeText={(text) =>
@@ -519,16 +524,17 @@ const ActualizarPerfil: React.FC = () => {
                 <Ionicons
                   name={showPassword ? "eye-off-outline" : "eye-outline"}
                   size={20}
-                  color="#6B7280"
+                  color={colors.text.secondary}
                 />
               </TouchableOpacity>
             </View>
 
             <View style={styles.inputGroup}>
-              <Ionicons name="lock-closed-outline" size={20} color="#6B7280" />
+              <Ionicons name="lock-closed-outline" size={20} color={colors.text.secondary} />
               <TextInput
                 style={styles.input}
                 placeholder="Nueva contraseña"
+                placeholderTextColor={colors.text.muted}
                 secureTextEntry={!showNewPassword}
                 value={formData.contraseñaNueva}
                 onChangeText={(text) =>
@@ -541,16 +547,17 @@ const ActualizarPerfil: React.FC = () => {
                 <Ionicons
                   name={showNewPassword ? "eye-off-outline" : "eye-outline"}
                   size={20}
-                  color="#6B7280"
+                  color={colors.text.secondary}
                 />
               </TouchableOpacity>
             </View>
 
             <View style={styles.inputGroup}>
-              <Ionicons name="lock-closed-outline" size={20} color="#6B7280" />
+              <Ionicons name="lock-closed-outline" size={20} color={colors.text.secondary} />
               <TextInput
                 style={styles.input}
                 placeholder="Confirmar contraseña"
+                placeholderTextColor={colors.text.muted}
                 secureTextEntry={!showConfirmPassword}
                 value={formData.confirmarContraseña}
                 onChangeText={(text) =>
@@ -565,7 +572,7 @@ const ActualizarPerfil: React.FC = () => {
                     showConfirmPassword ? "eye-off-outline" : "eye-outline"
                   }
                   size={20}
-                  color="#6B7280"
+                  color={colors.text.secondary}
                 />
               </TouchableOpacity>
             </View>
@@ -578,7 +585,7 @@ const ActualizarPerfil: React.FC = () => {
 
           <View style={styles.switchRow}>
             <View style={styles.switchLabel}>
-              <Ionicons name="medkit-outline" size={20} color="#6B7280" />
+              <Ionicons name="medkit-outline" size={20} color={colors.text.secondary} />
               <Text style={styles.switchText}>Uso medicamentos actualmente</Text>
             </View>
             <Switch
@@ -586,8 +593,8 @@ const ActualizarPerfil: React.FC = () => {
               onValueChange={(value) =>
                 handleInputChange("usa_medicamentos", value)
               }
-              trackColor={{ false: "#D1D5DB", true: "#6366F1" }}
-              thumbColor={formData.usa_medicamentos ? "#FFFFFF" : "#F9FAFB"}
+              trackColor={{ false: colors.border.default, true: colors.accent.primary }}
+              thumbColor={formData.usa_medicamentos ? colors.text.primary : colors.background.elevated}
             />
           </View>
 
@@ -614,16 +621,16 @@ const ActualizarPerfil: React.FC = () => {
           disabled={saving}
         >
           <LinearGradient
-            colors={saving ? ["#9CA3AF", "#9CA3AF"] : ["#6366F1", "#8B5CF6"]}
+            colors={saving ? [colors.text.muted, colors.text.muted] : [colors.accent.primary, colors.accent.secondary]}
             style={styles.saveButtonGradient}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
           >
             {saving ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={colors.text.primary} />
             ) : (
               <>
-                <Ionicons name="checkmark-circle" size={20} color="#FFFFFF" />
+                <Ionicons name="checkmark-circle" size={20} color={colors.background.primary} />
                 <Text style={styles.saveButtonText}>Guardar cambios</Text>
               </>
             )}
@@ -643,17 +650,18 @@ export default ActualizarPerfil;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F9FAFB",
+    backgroundColor: colors.background.primary,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+    backgroundColor: colors.background.primary,
   },
   loadingText: {
     marginTop: 12,
     fontSize: 16,
-    color: "#6B7280",
+    color: colors.text.secondary,
   },
   scrollContent: {
     flexGrow: 1,
@@ -666,40 +674,37 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.background.card,
     borderBottomWidth: 1,
-    borderBottomColor: "#E5E7EB",
+    borderBottomColor: colors.border.default,
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.background.elevated,
     justifyContent: "center",
     alignItems: "center",
   },
   title: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#1F2937",
+    color: colors.text.primary,
   },
   section: {
-    backgroundColor: "#FFF",
+    backgroundColor: colors.background.card,
     paddingHorizontal: 20,
     paddingVertical: 16,
     marginHorizontal: 16,
     marginTop: 16,
     borderRadius: 16,
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border.default,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#1F2937",
+    color: colors.text.primary,
     marginBottom: 16,
   },
   avatarContainer: {
@@ -709,7 +714,7 @@ const styles = StyleSheet.create({
     width: 110,
     height: 110,
     borderRadius: 55,
-    backgroundColor: "#E5E7EB",
+    backgroundColor: colors.background.elevated,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 16,
@@ -722,7 +727,7 @@ const styles = StyleSheet.create({
   },
   photoButton: {
     flexDirection: "row",
-    backgroundColor: "#6366F1",
+    backgroundColor: colors.accent.primary,
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderRadius: 10,
@@ -730,7 +735,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   photoButtonText: {
-    color: "#FFF",
+    color: colors.background.primary,
     marginLeft: 8,
     fontWeight: "600",
   },
@@ -740,7 +745,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   removePhotoText: {
-    color: "#DC2626",
+    color: colors.status.error,
     marginLeft: 4,
     fontWeight: "500",
   },
@@ -748,27 +753,27 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#D1D5DB",
+    borderColor: colors.border.default,
     borderRadius: 10,
     paddingHorizontal: 12,
     marginBottom: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: colors.background.elevated,
   },
   input: {
     flex: 1,
     paddingVertical: 12,
     paddingHorizontal: 8,
     fontSize: 16,
-    color: "#1F2937",
+    color: colors.text.primary,
   },
   disabledInput: {
-    backgroundColor: "#F3F4F6",
+    backgroundColor: colors.background.secondary,
     opacity: 0.7,
   },
   googleWarning: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FEE2E2",
+    backgroundColor: colors.status.errorBg,
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 8,
@@ -776,7 +781,7 @@ const styles = StyleSheet.create({
   },
   googleWarningText: {
     fontSize: 13,
-    color: "#EF4444",
+    color: colors.status.error,
     marginLeft: 8,
     flex: 1,
   },
@@ -786,7 +791,7 @@ const styles = StyleSheet.create({
   },
   pickerLabel: {
     fontSize: 14,
-    color: "#6B7280",
+    color: colors.text.secondary,
     marginBottom: 8,
   },
   genderButtons: {
@@ -799,21 +804,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#D1D5DB",
-    backgroundColor: "#FFFFFF",
+    borderColor: colors.border.default,
+    backgroundColor: colors.background.elevated,
     alignItems: "center",
   },
   genderButtonActive: {
-    backgroundColor: "#6366F1",
-    borderColor: "#6366F1",
+    backgroundColor: colors.accent.primary,
+    borderColor: colors.accent.primary,
   },
   genderButtonText: {
     fontSize: 14,
-    color: "#6B7280",
+    color: colors.text.secondary,
     fontWeight: "500",
   },
   genderButtonTextActive: {
-    color: "#FFFFFF",
+    color: colors.background.primary,
   },
   switchRow: {
     flexDirection: "row",
@@ -828,7 +833,7 @@ const styles = StyleSheet.create({
   },
   switchText: {
     fontSize: 15,
-    color: "#374151",
+    color: colors.text.primary,
     marginLeft: 8,
     flex: 1,
   },
@@ -849,7 +854,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   saveButtonText: {
-    color: "#FFF",
+    color: colors.background.primary,
     fontWeight: "600",
     fontSize: 16,
     marginLeft: 8,
@@ -858,7 +863,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 32,
     marginBottom: 16,
-    color: "#6B7280",
+    color: colors.text.secondary,
     fontSize: 14,
   },
 });

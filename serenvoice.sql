@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 07-01-2026 a las 16:30:09
+-- Tiempo de generación: 29-01-2026 a las 21:49:06
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.0.30
 
@@ -37,7 +37,8 @@ CREATE TABLE `actividades_grupo` (
   `fecha_inicio` date DEFAULT NULL,
   `fecha_fin` date DEFAULT NULL,
   `completada` tinyint(1) DEFAULT 0,
-  `activo` tinyint(1) DEFAULT 1
+  `activo` tinyint(1) DEFAULT 1,
+  `es_actividad_voz` tinyint(1) DEFAULT 0 COMMENT 'Indica si es actividad de análisis de voz grupal'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -45,26 +46,34 @@ CREATE TABLE `actividades_grupo` (
 --
 DELIMITER $$
 CREATE TRIGGER `trg_notificar_actividad_grupo` AFTER INSERT ON `actividades_grupo` FOR EACH ROW BEGIN
-  
-  INSERT INTO notificaciones (
-    id_usuario, tipo_notificacion, titulo, mensaje, icono,
-    url_accion, id_referencia, tipo_referencia, prioridad
-  )
-  SELECT 
-    gm.id_usuario,
-    'actividad_grupo',
-    CONCAT('Nueva actividad: ', NEW.titulo),
-    NEW.descripcion,
-    '?',
-    CONCAT('/grupos/', NEW.id_grupo, '/actividades/', NEW.id_actividad),
-    NEW.id_actividad,
-    'actividad',
-    'media'
-  FROM grupo_miembros gm
-  WHERE gm.id_grupo = NEW.id_grupo 
-    AND gm.estado = 'activo'
-    AND gm.id_usuario != NEW.id_creador; 
-END
+          INSERT INTO notificaciones (
+            id_usuario, 
+            tipo_notificacion, 
+            titulo, 
+            mensaje, 
+            icono,
+            url_accion, 
+            id_referencia, 
+            tipo_referencia, 
+            prioridad
+          )
+          SELECT 
+            gm.id_usuario,
+            'actividad_grupo',
+            CONCAT('Nueva actividad: ', NEW.titulo),
+            CONCAT('Se ha creado una nueva actividad en tu grupo. ', 
+                   IFNULL(LEFT(NEW.descripcion, 100), ''), 
+                   IF(LENGTH(NEW.descripcion) > 100, '...', '')),
+            '?',
+            CONCAT('/grupos/', NEW.id_grupo, '/actividad/', NEW.id_actividad),
+            NEW.id_actividad,
+            'actividad',
+            'media'
+          FROM grupo_miembros gm
+          WHERE gm.id_grupo = NEW.id_grupo 
+            AND gm.estado = 'activo'
+            AND gm.id_usuario != NEW.id_creador;
+        END
 $$
 DELIMITER ;
 
@@ -252,6 +261,61 @@ CREATE TABLE `analisis` (
 -- --------------------------------------------------------
 
 --
+-- Estructura de tabla para la tabla `analisis_participante_actividad`
+--
+
+CREATE TABLE `analisis_participante_actividad` (
+  `id_analisis` int(11) NOT NULL,
+  `id_actividad` int(11) NOT NULL COMMENT 'FK a actividades_grupo',
+  `id_usuario` int(11) NOT NULL COMMENT 'Participante que realiz├│ el an├ílisis',
+  `id_audio` int(11) DEFAULT NULL COMMENT 'Audio grabado',
+  `nivel_estres` float DEFAULT NULL,
+  `nivel_ansiedad` float DEFAULT NULL,
+  `emocion_dominante` varchar(50) DEFAULT NULL,
+  `fecha_analisis` datetime DEFAULT current_timestamp(),
+  `activo` tinyint(1) DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `analisis_voz_actividad`
+--
+
+CREATE TABLE `analisis_voz_actividad` (
+  `id_analisis` int(11) NOT NULL,
+  `id_actividad` int(11) NOT NULL COMMENT 'FK a actividades_grupo',
+  `id_usuario` int(11) NOT NULL COMMENT 'Usuario que gener├│ el an├ílisis grupal',
+  `promedio_estres` float DEFAULT NULL,
+  `promedio_ansiedad` float DEFAULT NULL,
+  `emocion_predominante` varchar(50) DEFAULT NULL,
+  `total_participantes` int(11) DEFAULT 0,
+  `fecha_generacion` datetime DEFAULT current_timestamp(),
+  `resumen_ia` text DEFAULT NULL COMMENT 'Resumen generado por IA',
+  `activo` tinyint(1) DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `analisis_voz_participante`
+--
+
+CREATE TABLE `analisis_voz_participante` (
+  `id_analisis` int(11) NOT NULL,
+  `id_actividad` int(11) NOT NULL COMMENT 'FK a actividades_grupo',
+  `id_usuario` int(11) NOT NULL COMMENT 'Participante',
+  `id_audio` int(11) DEFAULT NULL COMMENT 'Audio analizado',
+  `nivel_estres` float DEFAULT NULL,
+  `nivel_ansiedad` float DEFAULT NULL,
+  `emocion_dominante` varchar(50) DEFAULT NULL,
+  `fecha_analisis` datetime DEFAULT current_timestamp(),
+  `activo` tinyint(1) DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Estructura de tabla para la tabla `audio`
 --
 
@@ -274,6 +338,24 @@ CREATE TABLE `audio` (
   `procesado_por_ia` tinyint(1) DEFAULT 0,
   `eliminado` tinyint(1) DEFAULT 0,
   `activo` tinyint(1) DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `auditoria_seguridad`
+--
+
+CREATE TABLE `auditoria_seguridad` (
+  `id_auditoria` int(10) UNSIGNED NOT NULL,
+  `tipo_evento` varchar(50) NOT NULL,
+  `id_usuario` int(10) UNSIGNED DEFAULT NULL,
+  `descripcion` varchar(255) DEFAULT NULL,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `user_agent` varchar(500) DEFAULT NULL,
+  `datos_adicionales` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`datos_adicionales`)),
+  `exitoso` tinyint(1) NOT NULL DEFAULT 1,
+  `fecha_evento` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -358,6 +440,66 @@ CREATE TABLE `historial_alerta` (
 -- --------------------------------------------------------
 
 --
+-- Estructura de tabla para la tabla `invitaciones_grupo`
+--
+
+CREATE TABLE `invitaciones_grupo` (
+  `id_invitacion` int(11) NOT NULL,
+  `id_grupo` int(11) NOT NULL,
+  `id_usuario_invitado` int(11) NOT NULL COMMENT 'Usuario que recibe la invitación',
+  `id_usuario_invita` int(11) NOT NULL COMMENT 'Usuario que envía la invitación (facilitador/co-facilitador)',
+  `estado` enum('pendiente','aceptada','rechazada','expirada','cancelada') DEFAULT 'pendiente',
+  `mensaje` text DEFAULT NULL COMMENT 'Mensaje opcional del invitador',
+  `rol_propuesto` varchar(50) DEFAULT 'participante' COMMENT 'Rol que tendrá si acepta',
+  `fecha_invitacion` datetime DEFAULT current_timestamp(),
+  `fecha_respuesta` datetime DEFAULT NULL,
+  `fecha_expiracion` datetime DEFAULT NULL COMMENT 'Fecha límite para responder',
+  `notificacion_enviada` tinyint(1) DEFAULT 0,
+  `activo` tinyint(1) DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Disparadores `invitaciones_grupo`
+--
+DELIMITER $$
+CREATE TRIGGER `trg_notificar_nueva_invitacion` AFTER INSERT ON `invitaciones_grupo` FOR EACH ROW BEGIN
+          DECLARE v_nombre_grupo VARCHAR(200);
+          DECLARE v_nombre_invitador VARCHAR(200);
+          
+          SELECT nombre_grupo INTO v_nombre_grupo 
+          FROM grupos WHERE id_grupo = NEW.id_grupo;
+          
+          SELECT CONCAT(nombre, ' ', COALESCE(apellido, '')) INTO v_nombre_invitador 
+          FROM usuario WHERE id_usuario = NEW.id_usuario_invita;
+          
+          INSERT INTO notificaciones (
+            id_usuario,
+            tipo_notificacion,
+            titulo,
+            mensaje,
+            icono,
+            url_accion,
+            id_referencia,
+            tipo_referencia,
+            prioridad
+          ) VALUES (
+            NEW.id_usuario_invitado,
+            'invitacion_grupo',
+            CONCAT('Invitación a ', v_nombre_grupo),
+            CONCAT(v_nombre_invitador, ' te ha invitado a unirte al grupo "', v_nombre_grupo, '". ¡Revisa tu invitación!'),
+            '?',
+            '/invitaciones',
+            NEW.id_invitacion,
+            'invitacion',
+            'alta'
+          );
+        END
+$$
+DELIMITER ;
+
+-- --------------------------------------------------------
+
+--
 -- Estructura de tabla para la tabla `juegos_terapeuticos`
 --
 
@@ -371,6 +513,17 @@ CREATE TABLE `juegos_terapeuticos` (
   `icono` varchar(10) DEFAULT NULL,
   `activo` tinyint(1) DEFAULT 1
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `juegos_terapeuticos`
+--
+
+INSERT INTO `juegos_terapeuticos` (`id_juego`, `nombre`, `tipo_juego`, `descripcion`, `objetivo_emocional`, `duracion_recomendada`, `icono`, `activo`) VALUES
+(1, 'Respiración Guiada', 'respiracion', 'Ejercicio guiado de respiración 4-4-6 para reducir la ansiedad y el estrés. Inhala, mantén y exhala siguiendo el ritmo visual.', 'ansiedad', 5, '🌬️', 1),
+(2, 'Jardín Zen', 'mindfulness', 'Crea tu jardín zen virtual mientras practicas la atención plena. Planta flores, árboles y cuida tu espacio de paz interior.', 'estres', 10, '🌳', 1),
+(3, 'Mandala Creativo', 'mandala', 'Colorea mandalas terapéuticos para relajarte y fomentar la creatividad. Elige colores y patrones para expresar tu estado emocional.', 'estres', 7, '🎨', 1),
+(4, 'Puzzle Numérico', 'puzzle', 'Resuelve el puzzle deslizante 3x3 ordenando los números del 1 al 8. Ejercita tu mente mientras te concentras en el presente.', 'ansiedad', 8, '🧩', 1),
+(5, 'Juego de Memoria', 'memoria', 'Encuentra los pares de emojis iguales ejercitando tu memoria. Un juego relajante que mejora la concentración y reduce el estrés.', 'estres', 15, '🃏', 1);
 
 -- --------------------------------------------------------
 
@@ -421,6 +574,65 @@ CREATE TABLE `participacion_actividad` (
 -- --------------------------------------------------------
 
 --
+-- Estructura de tabla para la tabla `participacion_sesion_grupal`
+--
+
+CREATE TABLE `participacion_sesion_grupal` (
+  `id_participacion` int(11) NOT NULL,
+  `id_sesion` int(11) NOT NULL,
+  `id_usuario` int(11) NOT NULL,
+  `id_audio` int(11) DEFAULT NULL COMMENT 'Audio grabado por el participante',
+  `id_analisis` int(11) DEFAULT NULL COMMENT 'Análisis del audio',
+  `id_resultado` int(11) DEFAULT NULL COMMENT 'Resultado del análisis individual',
+  `estado` enum('pendiente','grabando','analizando','completado','error') DEFAULT 'pendiente',
+  `fecha_invitacion` datetime DEFAULT current_timestamp(),
+  `fecha_completado` datetime DEFAULT NULL,
+  `notificacion_enviada` tinyint(1) DEFAULT 0,
+  `visto` tinyint(1) DEFAULT 0 COMMENT 'Si el usuario vio la invitación',
+  `notas` text DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Disparadores `participacion_sesion_grupal`
+--
+DELIMITER $$
+CREATE TRIGGER `trg_actualizar_progreso_sesion` AFTER UPDATE ON `participacion_sesion_grupal` FOR EACH ROW BEGIN
+  DECLARE v_completados INT;
+  DECLARE v_total INT;
+  
+  -- Solo actuar si el estado cambió a 'completado'
+  IF NEW.estado = 'completado' AND OLD.estado != 'completado' THEN
+    
+    -- Contar participantes completados
+    SELECT COUNT(*) INTO v_completados
+    FROM participacion_sesion_grupal
+    WHERE id_sesion = NEW.id_sesion AND estado = 'completado';
+    
+    -- Obtener total de participantes
+    SELECT total_participantes INTO v_total
+    FROM sesion_actividad_grupal
+    WHERE id_sesion = NEW.id_sesion;
+    
+    -- Actualizar contador en la sesión
+    UPDATE sesion_actividad_grupal
+    SET participantes_completados = v_completados
+    WHERE id_sesion = NEW.id_sesion;
+    
+    -- Si todos completaron, marcar sesión como completada
+    IF v_completados >= v_total AND v_total > 0 THEN
+      UPDATE sesion_actividad_grupal
+      SET estado = 'completada',
+          fecha_completada = NOW()
+      WHERE id_sesion = NEW.id_sesion;
+    END IF;
+  END IF;
+END
+$$
+DELIMITER ;
+
+-- --------------------------------------------------------
+
+--
 -- Estructura de tabla para la tabla `plantillas_notificacion`
 --
 
@@ -439,6 +651,28 @@ CREATE TABLE `plantillas_notificacion` (
   `activo` tinyint(1) DEFAULT 1,
   `fecha_creacion` datetime NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `plantillas_notificacion`
+--
+
+INSERT INTO `plantillas_notificacion` (`id_plantilla`, `codigo`, `tipo_notificacion`, `titulo_template`, `mensaje_template`, `icono`, `url_template`, `prioridad_default`, `duracion_dias`, `enviar_email`, `enviar_push`, `activo`, `fecha_creacion`) VALUES
+(1, 'invitacion_grupo', 'invitacion_grupo', 'Invitación a {{nombre_grupo}}', '{{nombre_facilitador}} te ha invitado a unirte al grupo \"{{nombre_grupo}}\". ¡Únete para participar en actividades terapéuticas!', '👥', '/grupos/invitacion/{{id_grupo}}', 'alta', NULL, 1, 1, 1, '2025-12-17 07:48:58'),
+(2, 'nueva_actividad', 'actividad_grupo', 'Nueva actividad: {{titulo_actividad}}', 'Se ha creado una nueva actividad en {{nombre_grupo}}. Fecha: {{fecha_programada}}', '📋', '/grupos/{{id_grupo}}/actividades/{{id_actividad}}', 'media', NULL, 0, 1, 1, '2025-12-17 07:48:58'),
+(3, 'recordatorio_actividad', 'recordatorio_actividad', 'Recordatorio: {{titulo_actividad}}', 'La actividad \"{{titulo_actividad}}\" está programada para {{fecha_programada}}. ¡No olvides participar!', '⏰', '/grupos/{{id_grupo}}/actividades/{{id_actividad}}', 'media', NULL, 0, 1, 1, '2025-12-17 07:48:58'),
+(4, 'nueva_recomendacion', 'recomendacion', 'Nueva recomendación personalizada', 'Basado en tu último análisis, tenemos una recomendación de tipo {{tipo_recomendacion}} para ti.', '💡', '/recomendaciones/{{id_recomendacion}}', 'media', NULL, 1, 0, 1, '2025-12-17 07:48:58'),
+(5, 'alerta_critica', 'alerta_critica', '⚠️ Alerta importante', '{{mensaje_alerta}}. Te recomendamos considerar apoyo profesional.', '🚨', '/alertas/{{id_alerta}}', 'urgente', NULL, 1, 1, 1, '2025-12-17 07:48:58'),
+(6, 'logro_juego', 'logro_desbloqueado', '🎉 ¡Logro desbloqueado!', '¡Felicidades! Has completado {{nombre_logro}}. Sigue así.', '🏆', '/perfil/logros', 'baja', NULL, 0, 1, 1, '2025-12-17 07:48:58'),
+(7, 'recordatorio_analisis', 'recordatorio_analisis', 'Es momento de registrar tu estado emocional', 'Han pasado {{dias}} días desde tu último análisis. ¿Cómo te sientes hoy?', '🎤', '/grabar', 'baja', NULL, 0, 1, 1, '2025-12-17 07:48:58'),
+(8, 'mensaje_facilitador', 'mensaje_facilitador', 'Mensaje de {{nombre_facilitador}}', '{{mensaje}}', '💬', '/grupos/{{id_grupo}}/mensajes', 'media', NULL, 0, 1, 1, '2025-12-17 07:48:58'),
+(9, 'sesion_grupal_iniciada', 'actividad_grupo', '🎤 Actividad Grupal: {{titulo}}', 'Se ha iniciado una actividad de análisis emocional en {{nombre_grupo}}. ¡Graba tu audio para participar!', '🎤', '/grupos/{{id_grupo}}/sesion/{{id_sesion}}', 'alta', NULL, 0, 1, 1, '2026-01-23 18:13:29'),
+(10, 'sesion_grupal_completada', 'actividad_grupo', '✅ Actividad Completada: {{titulo}}', '¡Todos los miembros han completado la actividad! Ya puedes ver los resultados grupales.', '✅', '/grupos/{{id_grupo}}/sesion/{{id_sesion}}/resultados', 'alta', NULL, 0, 1, 1, '2026-01-23 18:13:29'),
+(11, 'sesion_grupal_recordatorio', 'recordatorio_actividad', '⏰ Recordatorio: {{titulo}}', 'Aún no has grabado tu audio para la actividad grupal. ¡No te quedes fuera!', '⏰', '/grupos/{{id_grupo}}/sesion/{{id_sesion}}', 'media', NULL, 0, 1, 1, '2026-01-23 18:13:29'),
+(12, 'alerta_critica_usuario', 'alerta_critica', 'ÔÜá´©Å Alerta Cr├¡tica', '{{mensaje_custom}}', '­ƒÜ¿', NULL, 'urgente', NULL, 0, 0, 1, '2026-01-29 15:20:41'),
+(13, 'alerta_critica_facilitador', 'alerta_critica', '­ƒÜ¿ Alerta: Atenci├│n requerida', 'El usuario {{nombre_usuario}} {{apellido_usuario}} presenta niveles cr├¡ticos (Estr├®s: {{nivel_estres}}%, Ansiedad: {{nivel_ansiedad}}%). Fecha: {{fecha_alerta}}', '­ƒÜ¿', NULL, 'urgente', NULL, 0, 0, 1, '2026-01-29 15:20:41'),
+(14, 'alerta_alta', 'alerta_critica', 'ÔÜá´©Å Alerta Alta', '{{mensaje_custom}}', 'ÔÜá´©Å', NULL, 'alta', NULL, 0, 0, 1, '2026-01-29 15:20:41'),
+(15, 'alerta_alta_facilitador', 'alerta_critica', 'ÔÜá´©Å Alerta Alta: Seguimiento requerido', 'El usuario {{nombre_usuario}} {{apellido_usuario}} muestra niveles elevados (Estr├®s: {{nivel_estres}}%, Ansiedad: {{nivel_ansiedad}}%). Considera hacer seguimiento.', 'ÔÜá´©Å', NULL, 'alta', NULL, 0, 0, 1, '2026-01-29 15:20:41'),
+(16, 'alerta_media', 'recomendacion', '­ƒÆí Recomendaci├│n', '{{mensaje_personalizado}}', '­ƒÆí', NULL, 'media', NULL, 0, 0, 1, '2026-01-29 15:20:41');
 
 -- --------------------------------------------------------
 
@@ -616,6 +850,35 @@ CREATE TABLE `resultado_analisis` (
 -- --------------------------------------------------------
 
 --
+-- Estructura de tabla para la tabla `resultado_grupal`
+--
+
+CREATE TABLE `resultado_grupal` (
+  `id_resultado_grupal` int(11) NOT NULL,
+  `id_sesion` int(11) NOT NULL,
+  `id_grupo` int(11) NOT NULL,
+  `promedio_felicidad` float DEFAULT 0,
+  `promedio_tristeza` float DEFAULT 0,
+  `promedio_enojo` float DEFAULT 0,
+  `promedio_miedo` float DEFAULT 0,
+  `promedio_sorpresa` float DEFAULT 0,
+  `promedio_neutral` float DEFAULT 0,
+  `promedio_estres` float DEFAULT 0,
+  `promedio_ansiedad` float DEFAULT 0,
+  `emocion_predominante` varchar(50) DEFAULT NULL,
+  `nivel_bienestar_grupal` float DEFAULT 0 COMMENT 'Índice de 0-100',
+  `desviacion_estandar` float DEFAULT 0 COMMENT 'Variabilidad en el grupo',
+  `confianza_promedio` float DEFAULT 0,
+  `total_participantes` int(11) DEFAULT 0,
+  `fecha_calculo` datetime DEFAULT current_timestamp(),
+  `resumen_ia` text DEFAULT NULL COMMENT 'Análisis generado por IA',
+  `recomendacion_grupal` text DEFAULT NULL,
+  `activo` tinyint(1) DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Estructura de tabla para la tabla `rol`
 --
 
@@ -683,6 +946,90 @@ CREATE TABLE `sesiones_juego` (
   `estado_despues` varchar(20) DEFAULT NULL,
   `mejora_percibida` varchar(20) DEFAULT NULL COMMENT 'mucho_peor, peor, igual, mejor, mucho_mejor',
   `notas` text DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `sesion_actividad_grupal`
+--
+
+CREATE TABLE `sesion_actividad_grupal` (
+  `id_sesion` int(11) NOT NULL,
+  `id_actividad` int(11) NOT NULL,
+  `id_grupo` int(11) NOT NULL,
+  `id_iniciador` int(11) NOT NULL COMMENT 'Usuario que inició la sesión',
+  `titulo` varchar(200) NOT NULL,
+  `descripcion` text DEFAULT NULL,
+  `estado` enum('pendiente','en_progreso','completada','cancelada') DEFAULT 'pendiente',
+  `total_participantes` int(11) DEFAULT 0 COMMENT 'Total de miembros al iniciar',
+  `participantes_completados` int(11) DEFAULT 0,
+  `fecha_inicio` datetime DEFAULT current_timestamp(),
+  `fecha_limite` datetime DEFAULT NULL COMMENT 'Fecha límite para completar',
+  `fecha_completada` datetime DEFAULT NULL,
+  `activo` tinyint(1) DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Disparadores `sesion_actividad_grupal`
+--
+DELIMITER $$
+CREATE TRIGGER `trg_notificar_sesion_grupal` AFTER INSERT ON `sesion_actividad_grupal` FOR EACH ROW BEGIN
+  -- Crear notificaciones para todos los miembros activos del grupo
+  INSERT INTO notificaciones (
+    id_usuario, 
+    tipo_notificacion, 
+    titulo, 
+    mensaje, 
+    icono,
+    url_accion, 
+    id_referencia, 
+    tipo_referencia, 
+    prioridad
+  )
+  SELECT 
+    gm.id_usuario,
+    'actividad_grupo',
+    CONCAT('? Actividad Grupal: ', NEW.titulo),
+    CONCAT('Se ha iniciado una actividad de análisis emocional en tu grupo. ¡Graba tu audio para participar!'),
+    '?',
+    CONCAT('/grupos/', NEW.id_grupo, '/sesion/', NEW.id_sesion),
+    NEW.id_sesion,
+    'sesion_grupal',
+    'alta'
+  FROM grupo_miembros gm
+  WHERE gm.id_grupo = NEW.id_grupo 
+    AND gm.estado = 'activo'
+    AND gm.id_usuario != NEW.id_iniciador;
+    
+  -- Crear registros de participación para todos los miembros
+  INSERT INTO participacion_sesion_grupal (id_sesion, id_usuario, notificacion_enviada)
+  SELECT NEW.id_sesion, gm.id_usuario, 1
+  FROM grupo_miembros gm
+  WHERE gm.id_grupo = NEW.id_grupo 
+    AND gm.estado = 'activo';
+    
+  -- Actualizar el total de participantes esperados
+  UPDATE sesion_actividad_grupal 
+  SET total_participantes = (
+    SELECT COUNT(*) FROM grupo_miembros 
+    WHERE id_grupo = NEW.id_grupo AND estado = 'activo'
+  )
+  WHERE id_sesion = NEW.id_sesion;
+END
+$$
+DELIMITER ;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `user_last_analysis`
+--
+
+CREATE TABLE `user_last_analysis` (
+  `id_usuario` int(11) NOT NULL,
+  `fecha_ultimo_analisis` datetime DEFAULT NULL,
+  `ultimo_reminder_enviado` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -789,6 +1136,37 @@ CREATE TABLE `vista_grupos_estadisticas` (
 -- --------------------------------------------------------
 
 --
+-- Estructura Stand-in para la vista `vista_invitaciones_grupo`
+-- (Véase abajo para la vista actual)
+--
+CREATE TABLE `vista_invitaciones_grupo` (
+`id_invitacion` int(11)
+,`id_grupo` int(11)
+,`id_usuario_invitado` int(11)
+,`id_usuario_invita` int(11)
+,`estado` enum('pendiente','aceptada','rechazada','expirada','cancelada')
+,`mensaje` text
+,`rol_propuesto` varchar(50)
+,`fecha_invitacion` datetime
+,`fecha_respuesta` datetime
+,`fecha_expiracion` datetime
+,`nombre_grupo` varchar(200)
+,`descripcion_grupo` text
+,`tipo_grupo` enum('terapia','apoyo','taller','empresa','educativo','familiar','otro')
+,`privacidad` enum('publico','privado','por_invitacion')
+,`nombre_invitado` varchar(100)
+,`apellido_invitado` varchar(100)
+,`correo_invitado` varchar(150)
+,`foto_invitado` varchar(500)
+,`nombre_invitador` varchar(100)
+,`apellido_invitador` varchar(100)
+,`foto_invitador` varchar(500)
+,`total_miembros` bigint(21)
+);
+
+-- --------------------------------------------------------
+
+--
 -- Estructura Stand-in para la vista `vista_notificaciones_pendientes`
 -- (Véase abajo para la vista actual)
 --
@@ -806,6 +1184,30 @@ CREATE TABLE `vista_notificaciones_pendientes` (
 ,`prioridad` enum('baja','media','alta','urgente')
 ,`fecha_creacion` datetime
 ,`horas_sin_leer` bigint(21)
+);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura Stand-in para la vista `vista_participaciones_sesion`
+-- (Véase abajo para la vista actual)
+--
+CREATE TABLE `vista_participaciones_sesion` (
+`id_participacion` int(11)
+,`id_sesion` int(11)
+,`id_usuario` int(11)
+,`nombre` varchar(100)
+,`apellido` varchar(100)
+,`foto_perfil` varchar(500)
+,`estado` enum('pendiente','grabando','analizando','completado','error')
+,`fecha_invitacion` datetime
+,`fecha_completado` datetime
+,`visto` tinyint(1)
+,`emocion_individual` varchar(50)
+,`nivel_estres` float
+,`nivel_ansiedad` float
+,`nivel_felicidad` float
+,`confianza` double
 );
 
 -- --------------------------------------------------------
@@ -838,6 +1240,54 @@ CREATE TABLE `vista_participacion_grupos` (
 -- (Véase abajo para la vista actual)
 --
 CREATE TABLE `vista_sesiones_completas` (
+`sesion_id` int(11)
+,`id_usuario` int(11)
+,`usuario_nombre` varchar(100)
+,`usuario_correo` varchar(150)
+,`id_juego` int(11)
+,`juego_nombre` varchar(100)
+,`tipo_juego` varchar(20)
+,`objetivo_emocional` varchar(20)
+,`juego_icono` varchar(10)
+,`fecha_inicio` datetime
+,`fecha_fin` datetime
+,`duracion_segundos` int(11)
+,`duracion_formato` varchar(26)
+,`puntuacion` int(11)
+,`nivel_alcanzado` int(11)
+,`completado` tinyint(1)
+,`estado_antes` varchar(20)
+,`estado_despues` varchar(20)
+,`mejora_percibida` varchar(20)
+,`emoji_mejora` varchar(4)
+,`notas` text
+);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura Stand-in para la vista `vista_sesiones_grupales`
+-- (Véase abajo para la vista actual)
+--
+CREATE TABLE `vista_sesiones_grupales` (
+`id_sesion` int(11)
+,`id_actividad` int(11)
+,`id_grupo` int(11)
+,`nombre_grupo` varchar(200)
+,`titulo` varchar(200)
+,`descripcion` text
+,`estado` enum('pendiente','en_progreso','completada','cancelada')
+,`total_participantes` int(11)
+,`participantes_completados` int(11)
+,`porcentaje_completado` decimal(15,1)
+,`fecha_inicio` datetime
+,`fecha_limite` datetime
+,`fecha_completada` datetime
+,`iniciador_nombre` varchar(100)
+,`iniciador_apellido` varchar(100)
+,`id_resultado_grupal` int(11)
+,`emocion_predominante` varchar(50)
+,`nivel_bienestar_grupal` float
 );
 
 -- --------------------------------------------------------
@@ -908,11 +1358,29 @@ CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW 
 -- --------------------------------------------------------
 
 --
+-- Estructura para la vista `vista_invitaciones_grupo`
+--
+DROP TABLE IF EXISTS `vista_invitaciones_grupo`;
+
+CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `vista_invitaciones_grupo`  AS SELECT `ig`.`id_invitacion` AS `id_invitacion`, `ig`.`id_grupo` AS `id_grupo`, `ig`.`id_usuario_invitado` AS `id_usuario_invitado`, `ig`.`id_usuario_invita` AS `id_usuario_invita`, `ig`.`estado` AS `estado`, `ig`.`mensaje` AS `mensaje`, `ig`.`rol_propuesto` AS `rol_propuesto`, `ig`.`fecha_invitacion` AS `fecha_invitacion`, `ig`.`fecha_respuesta` AS `fecha_respuesta`, `ig`.`fecha_expiracion` AS `fecha_expiracion`, `g`.`nombre_grupo` AS `nombre_grupo`, `g`.`descripcion` AS `descripcion_grupo`, `g`.`tipo_grupo` AS `tipo_grupo`, `g`.`privacidad` AS `privacidad`, `ui`.`nombre` AS `nombre_invitado`, `ui`.`apellido` AS `apellido_invitado`, `ui`.`correo` AS `correo_invitado`, `ui`.`foto_perfil` AS `foto_invitado`, `uf`.`nombre` AS `nombre_invitador`, `uf`.`apellido` AS `apellido_invitador`, `uf`.`foto_perfil` AS `foto_invitador`, (select count(0) from `grupo_miembros` `gm` where `gm`.`id_grupo` = `ig`.`id_grupo` and `gm`.`activo` = 1) AS `total_miembros` FROM (((`invitaciones_grupo` `ig` join `grupos` `g` on(`ig`.`id_grupo` = `g`.`id_grupo`)) join `usuario` `ui` on(`ig`.`id_usuario_invitado` = `ui`.`id_usuario`)) join `usuario` `uf` on(`ig`.`id_usuario_invita` = `uf`.`id_usuario`)) WHERE `ig`.`activo` = 1 ;
+
+-- --------------------------------------------------------
+
+--
 -- Estructura para la vista `vista_notificaciones_pendientes`
 --
 DROP TABLE IF EXISTS `vista_notificaciones_pendientes`;
 
 CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `vista_notificaciones_pendientes`  AS SELECT `n`.`id_notificacion` AS `id_notificacion`, `n`.`id_usuario` AS `id_usuario`, `u`.`nombre` AS `nombre`, `u`.`apellido` AS `apellido`, `u`.`correo` AS `correo`, `n`.`tipo_notificacion` AS `tipo_notificacion`, `n`.`titulo` AS `titulo`, `n`.`mensaje` AS `mensaje`, `n`.`icono` AS `icono`, `n`.`url_accion` AS `url_accion`, `n`.`prioridad` AS `prioridad`, `n`.`fecha_creacion` AS `fecha_creacion`, timestampdiff(HOUR,`n`.`fecha_creacion`,current_timestamp()) AS `horas_sin_leer` FROM (`notificaciones` `n` join `usuario` `u` on(`n`.`id_usuario` = `u`.`id_usuario`)) WHERE `n`.`activo` = 1 AND `n`.`leida` = 0 AND `n`.`archivada` = 0 AND (`n`.`fecha_expiracion` is null OR `n`.`fecha_expiracion` > current_timestamp()) ORDER BY `n`.`prioridad` DESC, `n`.`fecha_creacion` DESC ;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura para la vista `vista_participaciones_sesion`
+--
+DROP TABLE IF EXISTS `vista_participaciones_sesion`;
+
+CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `vista_participaciones_sesion`  AS SELECT `psg`.`id_participacion` AS `id_participacion`, `psg`.`id_sesion` AS `id_sesion`, `psg`.`id_usuario` AS `id_usuario`, `u`.`nombre` AS `nombre`, `u`.`apellido` AS `apellido`, `u`.`foto_perfil` AS `foto_perfil`, `psg`.`estado` AS `estado`, `psg`.`fecha_invitacion` AS `fecha_invitacion`, `psg`.`fecha_completado` AS `fecha_completado`, `psg`.`visto` AS `visto`, `ra`.`emocion_dominante` AS `emocion_individual`, `ra`.`nivel_estres` AS `nivel_estres`, `ra`.`nivel_ansiedad` AS `nivel_ansiedad`, `ra`.`nivel_felicidad` AS `nivel_felicidad`, coalesce(`ra`.`confianza_modelo`,0) AS `confianza` FROM ((`participacion_sesion_grupal` `psg` join `usuario` `u` on(`psg`.`id_usuario` = `u`.`id_usuario`)) left join `resultado_analisis` `ra` on(`psg`.`id_resultado` = `ra`.`id_resultado`)) ;
 
 -- --------------------------------------------------------
 
@@ -930,7 +1398,16 @@ CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW 
 --
 DROP TABLE IF EXISTS `vista_sesiones_completas`;
 
-CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `vista_sesiones_completas`  AS SELECT `sj`.`id` AS `sesion_id`, `sj`.`id_usuario` AS `id_usuario`, `u`.`nombre` AS `usuario_nombre`, `u`.`correo` AS `usuario_correo`, `sj`.`id_juego` AS `id_juego`, `jt`.`nombre` AS `juego_nombre`, `jt`.`tipo_juego` AS `tipo_juego`, `jt`.`objetivo_emocional` AS `objetivo_emocional`, `jt`.`icono` AS `juego_icono`, `sj`.`fecha_inicio` AS `fecha_inicio`, `sj`.`fecha_fin` AS `fecha_fin`, `sj`.`duracion_segundos` AS `duracion_segundos`, concat(floor(`sj`.`duracion_segundos` / 60),'m ',`sj`.`duracion_segundos` MOD 60,'s') AS `duracion_formato`, `sj`.`puntuacion` AS `puntuacion`, `sj`.`nivel_alcanzado` AS `nivel_alcanzado`, `sj`.`completado` AS `completado`, `sj`.`estado_antes` AS `estado_antes`, `sj`.`estado_despues` AS `estado_despues`, `sj`.`mejora_percibida` AS `mejora_percibida`, CASE `sj`.`mejora_percibida` WHEN 'mucho_mejor' THEN 'ðŸ˜Š' WHEN 'mejor' THEN 'ðŸ™‚' WHEN 'igual' THEN 'ðŸ˜' WHEN 'peor' THEN 'ðŸ˜Ÿ' WHEN 'mucho_peor' THEN 'ðŸ˜¢' ELSE 'â“' END AS `emoji_mejora`, `sj`.`notas` AS `notas` FROM ((`sesiones_juego` `sj` join `usuario` `u` on(`sj`.`id_usuario` = `u`.`id_usuario`)) join `juegos_terapeuticos` `jt` on(`sj`.`id_juego` = `jt`.`id`)) ORDER BY `sj`.`fecha_inicio` DESC ;
+CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `vista_sesiones_completas`  AS SELECT `sj`.`id` AS `sesion_id`, `sj`.`id_usuario` AS `id_usuario`, `u`.`nombre` AS `usuario_nombre`, `u`.`correo` AS `usuario_correo`, `sj`.`id_juego` AS `id_juego`, `jt`.`nombre` AS `juego_nombre`, `jt`.`tipo_juego` AS `tipo_juego`, `jt`.`objetivo_emocional` AS `objetivo_emocional`, `jt`.`icono` AS `juego_icono`, `sj`.`fecha_inicio` AS `fecha_inicio`, `sj`.`fecha_fin` AS `fecha_fin`, `sj`.`duracion_segundos` AS `duracion_segundos`, concat(floor(`sj`.`duracion_segundos` / 60),'m ',`sj`.`duracion_segundos` MOD 60,'s') AS `duracion_formato`, `sj`.`puntuacion` AS `puntuacion`, `sj`.`nivel_alcanzado` AS `nivel_alcanzado`, `sj`.`completado` AS `completado`, `sj`.`estado_antes` AS `estado_antes`, `sj`.`estado_despues` AS `estado_despues`, `sj`.`mejora_percibida` AS `mejora_percibida`, CASE `sj`.`mejora_percibida` WHEN 'mucho_mejor' THEN 'ðŸ˜Š' WHEN 'mejor' THEN 'ðŸ™‚' WHEN 'igual' THEN 'ðŸ˜' WHEN 'peor' THEN 'ðŸ˜Ÿ' WHEN 'mucho_peor' THEN 'ðŸ˜¢' ELSE 'â“' END AS `emoji_mejora`, `sj`.`notas` AS `notas` FROM ((`sesiones_juego` `sj` join `usuario` `u` on(`sj`.`id_usuario` = `u`.`id_usuario`)) join `juegos_terapeuticos` `jt` on(`sj`.`id_juego` = `jt`.`id_juego`)) ORDER BY `sj`.`fecha_inicio` DESC ;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura para la vista `vista_sesiones_grupales`
+--
+DROP TABLE IF EXISTS `vista_sesiones_grupales`;
+
+CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `vista_sesiones_grupales`  AS SELECT `sag`.`id_sesion` AS `id_sesion`, `sag`.`id_actividad` AS `id_actividad`, `sag`.`id_grupo` AS `id_grupo`, `g`.`nombre_grupo` AS `nombre_grupo`, `sag`.`titulo` AS `titulo`, `sag`.`descripcion` AS `descripcion`, `sag`.`estado` AS `estado`, `sag`.`total_participantes` AS `total_participantes`, `sag`.`participantes_completados` AS `participantes_completados`, CASE WHEN `sag`.`total_participantes` > 0 THEN round(`sag`.`participantes_completados` * 100.0 / `sag`.`total_participantes`,1) ELSE 0 END AS `porcentaje_completado`, `sag`.`fecha_inicio` AS `fecha_inicio`, `sag`.`fecha_limite` AS `fecha_limite`, `sag`.`fecha_completada` AS `fecha_completada`, `u`.`nombre` AS `iniciador_nombre`, `u`.`apellido` AS `iniciador_apellido`, `rg`.`id_resultado_grupal` AS `id_resultado_grupal`, `rg`.`emocion_predominante` AS `emocion_predominante`, `rg`.`nivel_bienestar_grupal` AS `nivel_bienestar_grupal` FROM (((`sesion_actividad_grupal` `sag` join `grupos` `g` on(`sag`.`id_grupo` = `g`.`id_grupo`)) join `usuario` `u` on(`sag`.`id_iniciador` = `u`.`id_usuario`)) left join `resultado_grupal` `rg` on(`sag`.`id_sesion` = `rg`.`id_sesion`)) WHERE `sag`.`activo` = 1 ;
 
 -- --------------------------------------------------------
 
@@ -962,7 +1439,8 @@ ALTER TABLE `actividades_grupo`
   ADD KEY `id_grupo` (`id_grupo`),
   ADD KEY `id_creador` (`id_creador`),
   ADD KEY `idx_tipo_actividad` (`tipo_actividad`),
-  ADD KEY `idx_fecha` (`fecha_inicio`);
+  ADD KEY `idx_fecha` (`fecha_inicio`),
+  ADD KEY `idx_grupo_activo` (`id_grupo`,`activo`);
 
 --
 -- Indices de la tabla `alerta_analisis`
@@ -979,7 +1457,34 @@ ALTER TABLE `alerta_analisis`
 ALTER TABLE `analisis`
   ADD PRIMARY KEY (`id_analisis`),
   ADD KEY `id_audio` (`id_audio`),
-  ADD KEY `idx_analisis_estado` (`estado_analisis`,`activo`);
+  ADD KEY `idx_analisis_estado` (`estado_analisis`,`activo`),
+  ADD KEY `idx_fecha_analisis` (`fecha_analisis`);
+
+--
+-- Indices de la tabla `analisis_participante_actividad`
+--
+ALTER TABLE `analisis_participante_actividad`
+  ADD PRIMARY KEY (`id_analisis`),
+  ADD KEY `idx_actividad` (`id_actividad`),
+  ADD KEY `idx_usuario` (`id_usuario`),
+  ADD KEY `fk_analisis_audio` (`id_audio`);
+
+--
+-- Indices de la tabla `analisis_voz_actividad`
+--
+ALTER TABLE `analisis_voz_actividad`
+  ADD PRIMARY KEY (`id_analisis`),
+  ADD KEY `idx_actividad` (`id_actividad`),
+  ADD KEY `idx_usuario` (`id_usuario`);
+
+--
+-- Indices de la tabla `analisis_voz_participante`
+--
+ALTER TABLE `analisis_voz_participante`
+  ADD PRIMARY KEY (`id_analisis`),
+  ADD KEY `idx_participante_actividad` (`id_actividad`,`id_usuario`),
+  ADD KEY `fk_analisis_audio` (`id_audio`),
+  ADD KEY `fk_analisis_usuario` (`id_usuario`);
 
 --
 -- Indices de la tabla `audio`
@@ -987,7 +1492,16 @@ ALTER TABLE `analisis`
 ALTER TABLE `audio`
   ADD PRIMARY KEY (`id_audio`),
   ADD KEY `id_usuario` (`id_usuario`),
-  ADD KEY `idx_audio_usuario_activo` (`id_usuario`,`activo`,`fecha_grabacion`);
+  ADD KEY `idx_audio_usuario_activo` (`id_usuario`,`activo`,`fecha_grabacion`),
+  ADD KEY `idx_fecha_grabacion` (`fecha_grabacion`);
+
+--
+-- Indices de la tabla `auditoria_seguridad`
+--
+ALTER TABLE `auditoria_seguridad`
+  ADD PRIMARY KEY (`id_auditoria`),
+  ADD KEY `idx_id_usuario` (`id_usuario`),
+  ADD KEY `idx_fecha_evento` (`fecha_evento`);
 
 --
 -- Indices de la tabla `grupos`
@@ -1019,6 +1533,19 @@ ALTER TABLE `historial_alerta`
   ADD KEY `idx_alerta_fecha` (`id_alerta`,`fecha_accion`);
 
 --
+-- Indices de la tabla `invitaciones_grupo`
+--
+ALTER TABLE `invitaciones_grupo`
+  ADD PRIMARY KEY (`id_invitacion`),
+  ADD UNIQUE KEY `uk_invitacion_pendiente` (`id_grupo`,`id_usuario_invitado`,`estado`),
+  ADD KEY `idx_invitacion_usuario` (`id_usuario_invitado`),
+  ADD KEY `idx_invitacion_grupo` (`id_grupo`),
+  ADD KEY `idx_invitacion_estado` (`estado`),
+  ADD KEY `idx_invitacion_fecha` (`fecha_invitacion`),
+  ADD KEY `fk_invitacion_invitador` (`id_usuario_invita`),
+  ADD KEY `idx_invitaciones_pendientes` (`id_usuario_invitado`,`estado`,`activo`);
+
+--
 -- Indices de la tabla `juegos_terapeuticos`
 --
 ALTER TABLE `juegos_terapeuticos`
@@ -1039,7 +1566,8 @@ ALTER TABLE `notificaciones`
   ADD KEY `idx_prioridad` (`prioridad`,`leida`),
   ADD KEY `idx_notif_usuario_fecha` (`id_usuario`,`fecha_creacion`),
   ADD KEY `idx_notif_tipo_fecha` (`tipo_notificacion`,`fecha_creacion`),
-  ADD KEY `idx_notif_leida_activo` (`leida`,`activo`,`fecha_creacion`);
+  ADD KEY `idx_notif_leida_activo` (`leida`,`activo`,`fecha_creacion`),
+  ADD KEY `idx_usuario_tipo` (`id_usuario`,`tipo_notificacion`);
 
 --
 -- Indices de la tabla `participacion_actividad`
@@ -1049,6 +1577,20 @@ ALTER TABLE `participacion_actividad`
   ADD UNIQUE KEY `unique_actividad_usuario` (`id_actividad`,`id_usuario`),
   ADD KEY `id_usuario` (`id_usuario`),
   ADD KEY `idx_completada` (`completada`);
+
+--
+-- Indices de la tabla `participacion_sesion_grupal`
+--
+ALTER TABLE `participacion_sesion_grupal`
+  ADD PRIMARY KEY (`id_participacion`),
+  ADD UNIQUE KEY `uk_sesion_usuario` (`id_sesion`,`id_usuario`),
+  ADD KEY `idx_participacion_sesion` (`id_sesion`),
+  ADD KEY `idx_participacion_usuario` (`id_usuario`),
+  ADD KEY `idx_participacion_estado` (`estado`),
+  ADD KEY `fk_participacion_audio` (`id_audio`),
+  ADD KEY `fk_participacion_analisis` (`id_analisis`),
+  ADD KEY `fk_participacion_resultado` (`id_resultado`),
+  ADD KEY `idx_participacion_usuario_estado` (`id_usuario`,`estado`);
 
 --
 -- Indices de la tabla `plantillas_notificacion`
@@ -1109,6 +1651,14 @@ ALTER TABLE `resultado_analisis`
   ADD KEY `idx_resultado_clasificacion` (`clasificacion`,`activo`);
 
 --
+-- Indices de la tabla `resultado_grupal`
+--
+ALTER TABLE `resultado_grupal`
+  ADD PRIMARY KEY (`id_resultado_grupal`),
+  ADD UNIQUE KEY `uk_resultado_sesion` (`id_sesion`),
+  ADD KEY `idx_resultado_grupo` (`id_grupo`);
+
+--
 -- Indices de la tabla `rol`
 --
 ALTER TABLE `rol`
@@ -1143,6 +1693,24 @@ ALTER TABLE `sesiones_juego`
   ADD KEY `idx_completado` (`completado`);
 
 --
+-- Indices de la tabla `sesion_actividad_grupal`
+--
+ALTER TABLE `sesion_actividad_grupal`
+  ADD PRIMARY KEY (`id_sesion`),
+  ADD KEY `idx_sesion_actividad` (`id_actividad`),
+  ADD KEY `idx_sesion_grupo` (`id_grupo`),
+  ADD KEY `idx_sesion_estado` (`estado`),
+  ADD KEY `idx_sesion_fecha` (`fecha_inicio`),
+  ADD KEY `fk_sesion_iniciador` (`id_iniciador`),
+  ADD KEY `idx_sesion_grupo_activo` (`id_grupo`,`activo`,`estado`);
+
+--
+-- Indices de la tabla `user_last_analysis`
+--
+ALTER TABLE `user_last_analysis`
+  ADD PRIMARY KEY (`id_usuario`);
+
+--
 -- Indices de la tabla `usuario`
 --
 ALTER TABLE `usuario`
@@ -1174,10 +1742,34 @@ ALTER TABLE `analisis`
   MODIFY `id_analisis` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT de la tabla `analisis_participante_actividad`
+--
+ALTER TABLE `analisis_participante_actividad`
+  MODIFY `id_analisis` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de la tabla `analisis_voz_actividad`
+--
+ALTER TABLE `analisis_voz_actividad`
+  MODIFY `id_analisis` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de la tabla `analisis_voz_participante`
+--
+ALTER TABLE `analisis_voz_participante`
+  MODIFY `id_analisis` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT de la tabla `audio`
 --
 ALTER TABLE `audio`
   MODIFY `id_audio` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de la tabla `auditoria_seguridad`
+--
+ALTER TABLE `auditoria_seguridad`
+  MODIFY `id_auditoria` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `grupos`
@@ -1198,10 +1790,16 @@ ALTER TABLE `historial_alerta`
   MODIFY `id_historial` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT de la tabla `invitaciones_grupo`
+--
+ALTER TABLE `invitaciones_grupo`
+  MODIFY `id_invitacion` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT de la tabla `juegos_terapeuticos`
 --
 ALTER TABLE `juegos_terapeuticos`
-  MODIFY `id_juego` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id_juego` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT de la tabla `notificaciones`
@@ -1216,10 +1814,16 @@ ALTER TABLE `participacion_actividad`
   MODIFY `id_participacion` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT de la tabla `participacion_sesion_grupal`
+--
+ALTER TABLE `participacion_sesion_grupal`
+  MODIFY `id_participacion` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT de la tabla `plantillas_notificacion`
 --
 ALTER TABLE `plantillas_notificacion`
-  MODIFY `id_plantilla` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id_plantilla` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=17;
 
 --
 -- AUTO_INCREMENT de la tabla `preferencias_notificacion`
@@ -1258,6 +1862,12 @@ ALTER TABLE `resultado_analisis`
   MODIFY `id_resultado` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT de la tabla `resultado_grupal`
+--
+ALTER TABLE `resultado_grupal`
+  MODIFY `id_resultado_grupal` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT de la tabla `rol`
 --
 ALTER TABLE `rol`
@@ -1280,6 +1890,12 @@ ALTER TABLE `sesion`
 --
 ALTER TABLE `sesiones_juego`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de la tabla `sesion_actividad_grupal`
+--
+ALTER TABLE `sesion_actividad_grupal`
+  MODIFY `id_sesion` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `usuario`
@@ -1311,6 +1927,27 @@ ALTER TABLE `analisis`
   ADD CONSTRAINT `analisis_ibfk_1` FOREIGN KEY (`id_audio`) REFERENCES `audio` (`id_audio`) ON DELETE CASCADE;
 
 --
+-- Filtros para la tabla `analisis_participante_actividad`
+--
+ALTER TABLE `analisis_participante_actividad`
+  ADD CONSTRAINT `analisis_participante_actividad_ibfk_1` FOREIGN KEY (`id_actividad`) REFERENCES `actividades_grupo` (`id_actividad`) ON DELETE CASCADE,
+  ADD CONSTRAINT `analisis_participante_actividad_ibfk_2` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE CASCADE;
+
+--
+-- Filtros para la tabla `analisis_voz_actividad`
+--
+ALTER TABLE `analisis_voz_actividad`
+  ADD CONSTRAINT `analisis_voz_actividad_ibfk_1` FOREIGN KEY (`id_actividad`) REFERENCES `actividades_grupo` (`id_actividad`) ON DELETE CASCADE,
+  ADD CONSTRAINT `analisis_voz_actividad_ibfk_2` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE CASCADE;
+
+--
+-- Filtros para la tabla `analisis_voz_participante`
+--
+ALTER TABLE `analisis_voz_participante`
+  ADD CONSTRAINT `fk_analisis_actividad` FOREIGN KEY (`id_actividad`) REFERENCES `actividades_grupo` (`id_actividad`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_analisis_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE CASCADE;
+
+--
 -- Filtros para la tabla `audio`
 --
 ALTER TABLE `audio`
@@ -1336,6 +1973,14 @@ ALTER TABLE `historial_alerta`
   ADD CONSTRAINT `historial_alerta_ibfk_1` FOREIGN KEY (`id_alerta`) REFERENCES `alerta_analisis` (`id_alerta`) ON DELETE CASCADE;
 
 --
+-- Filtros para la tabla `invitaciones_grupo`
+--
+ALTER TABLE `invitaciones_grupo`
+  ADD CONSTRAINT `fk_invitacion_grupo` FOREIGN KEY (`id_grupo`) REFERENCES `grupos` (`id_grupo`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_invitacion_invitador` FOREIGN KEY (`id_usuario_invita`) REFERENCES `usuario` (`id_usuario`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_invitacion_usuario` FOREIGN KEY (`id_usuario_invitado`) REFERENCES `usuario` (`id_usuario`) ON DELETE CASCADE;
+
+--
 -- Filtros para la tabla `notificaciones`
 --
 ALTER TABLE `notificaciones`
@@ -1347,6 +1992,16 @@ ALTER TABLE `notificaciones`
 ALTER TABLE `participacion_actividad`
   ADD CONSTRAINT `participacion_actividad_ibfk_1` FOREIGN KEY (`id_actividad`) REFERENCES `actividades_grupo` (`id_actividad`) ON DELETE CASCADE,
   ADD CONSTRAINT `participacion_actividad_ibfk_2` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE CASCADE;
+
+--
+-- Filtros para la tabla `participacion_sesion_grupal`
+--
+ALTER TABLE `participacion_sesion_grupal`
+  ADD CONSTRAINT `fk_participacion_analisis` FOREIGN KEY (`id_analisis`) REFERENCES `analisis` (`id_analisis`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_participacion_audio` FOREIGN KEY (`id_audio`) REFERENCES `audio` (`id_audio`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_participacion_resultado` FOREIGN KEY (`id_resultado`) REFERENCES `resultado_analisis` (`id_resultado`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_participacion_sesion` FOREIGN KEY (`id_sesion`) REFERENCES `sesion_actividad_grupal` (`id_sesion`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_participacion_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE CASCADE;
 
 --
 -- Filtros para la tabla `preferencias_notificacion`
@@ -1386,6 +2041,13 @@ ALTER TABLE `resultado_analisis`
   ADD CONSTRAINT `resultado_analisis_ibfk_1` FOREIGN KEY (`id_analisis`) REFERENCES `analisis` (`id_analisis`) ON DELETE CASCADE;
 
 --
+-- Filtros para la tabla `resultado_grupal`
+--
+ALTER TABLE `resultado_grupal`
+  ADD CONSTRAINT `fk_resultado_grupo` FOREIGN KEY (`id_grupo`) REFERENCES `grupos` (`id_grupo`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_resultado_sesion` FOREIGN KEY (`id_sesion`) REFERENCES `sesion_actividad_grupal` (`id_sesion`) ON DELETE CASCADE;
+
+--
 -- Filtros para la tabla `rol_usuario`
 --
 ALTER TABLE `rol_usuario`
@@ -1405,6 +2067,20 @@ ALTER TABLE `sesion`
 ALTER TABLE `sesiones_juego`
   ADD CONSTRAINT `sesiones_juego_ibfk_1` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE CASCADE,
   ADD CONSTRAINT `sesiones_juego_ibfk_2` FOREIGN KEY (`id_juego`) REFERENCES `juegos_terapeuticos` (`id_juego`) ON DELETE CASCADE;
+
+--
+-- Filtros para la tabla `sesion_actividad_grupal`
+--
+ALTER TABLE `sesion_actividad_grupal`
+  ADD CONSTRAINT `fk_sesion_actividad` FOREIGN KEY (`id_actividad`) REFERENCES `actividades_grupo` (`id_actividad`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_sesion_grupo` FOREIGN KEY (`id_grupo`) REFERENCES `grupos` (`id_grupo`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_sesion_iniciador` FOREIGN KEY (`id_iniciador`) REFERENCES `usuario` (`id_usuario`) ON DELETE CASCADE;
+
+--
+-- Filtros para la tabla `user_last_analysis`
+--
+ALTER TABLE `user_last_analysis`
+  ADD CONSTRAINT `user_last_analysis_ibfk_1` FOREIGN KEY (`id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

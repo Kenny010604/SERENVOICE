@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Animated } from "react-native";
 import { JuegoProps } from "../../types/juegos.types";
+import { colors } from "../../constants/theme";
 
 type Fase = "preparacion" | "inhalar" | "mantener" | "exhalar" | "completado";
 
@@ -91,13 +92,13 @@ const JuegoRespiracion: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) => 
   const getFaseColor = (): string => {
     switch (fase) {
       case "inhalar":
-        return "#4CAF50";
+        return "#4dd4ac"; // Verde aqua brillante
       case "mantener":
-        return "#2196F3";
+        return "#6de4d1"; // Aqua luminoso
       case "exhalar":
-        return "#FF9800";
+        return "#fbbf24"; // Amarillo dorado brillante
       default:
-        return "#666";
+        return "#4dd4ac";
     }
   };
 
@@ -114,19 +115,19 @@ const JuegoRespiracion: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) => 
           
           <View style={styles.buttonContainer}>
             <TouchableOpacity
-              style={[styles.button, { backgroundColor: "#4CAF50" }]}
+              style={[styles.button, { backgroundColor: colors.emotions.calm }]}
               onPress={() => onFinish(100, true)}
             >
               <Text style={styles.buttonText}>😊 Mejor</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.button, { backgroundColor: "#2196F3" }]}
+              style={[styles.button, { backgroundColor: colors.accent.primary }]}
               onPress={() => onFinish(50, true)}
             >
               <Text style={styles.buttonText}>😐 Igual</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.button, { backgroundColor: "#FF9800" }]}
+              style={[styles.button, { backgroundColor: colors.status.warning }]}
               onPress={() => onFinish(0, true)}
             >
               <Text style={styles.buttonText}>😔 No ayudó</Text>
@@ -165,7 +166,7 @@ const JuegoRespiracion: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) => 
             </View>
           </View>
           <TouchableOpacity
-            style={[styles.startButton, { backgroundColor: "#4CAF50" }]}
+            style={[styles.startButton, { backgroundColor: colors.emotions.calm }]}
             onPress={iniciarEjercicio}
           >
             <Text style={styles.startButtonText}>▶️ Comenzar Ejercicio</Text>
@@ -207,7 +208,7 @@ const JuegoRespiracion: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) => 
           </View>
 
           <TouchableOpacity
-            style={[styles.exitButton, { backgroundColor: "#9e9e9e" }]}
+            style={[styles.exitButton, { backgroundColor: colors.text.muted }]}
             onPress={onExit}
           >
             <Text style={styles.buttonText}>⏸️ Salir</Text>
@@ -221,7 +222,7 @@ const JuegoRespiracion: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) => 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: colors.background.primary,
     padding: 20,
   },
   header: {
@@ -235,12 +236,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.text.primary,
     marginBottom: 10,
   },
   description: {
     fontSize: 16,
-    color: "#666",
+    color: colors.text.secondary,
     textAlign: "center",
   },
   preparationContainer: {
@@ -248,15 +249,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   instructionsCard: {
-    backgroundColor: "#f0f9ff",
+    backgroundColor: colors.background.elevated,
     padding: 30,
     borderRadius: 12,
     marginBottom: 30,
+    borderWidth: 2,
+    borderColor: colors.accent.primary,
   },
   instructionsTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.accent.primary,
     marginBottom: 20,
     textAlign: "center",
   },
@@ -264,9 +267,10 @@ const styles = StyleSheet.create({
     gap: 15,
   },
   instructionItem: {
-    fontSize: 16,
-    color: "#333",
-    lineHeight: 24,
+    fontSize: 17,
+    color: colors.text.primary,
+    lineHeight: 26,
+    fontWeight: "500",
   },
   startButton: {
     padding: 20,
@@ -274,7 +278,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   startButtonText: {
-    color: "#fff",
+    color: colors.background.primary,
     fontSize: 18,
     fontWeight: "bold",
   },
@@ -287,19 +291,19 @@ const styles = StyleSheet.create({
   },
   cycleText: {
     fontSize: 18,
-    color: "#666",
+    color: colors.text.secondary,
     textAlign: "center",
     marginBottom: 10,
   },
   progressBar: {
     height: 8,
-    backgroundColor: "#e0e0e0",
+    backgroundColor: colors.background.elevated,
     borderRadius: 10,
     overflow: "hidden",
   },
   progressFill: {
     height: "100%",
-    backgroundColor: "#4CAF50",
+    backgroundColor: colors.emotions.calm,
   },
   circleContainer: {
     flex: 1,
@@ -346,18 +350,18 @@ const styles = StyleSheet.create({
   completedTitle: {
     fontSize: 28,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.text.primary,
     marginBottom: 15,
   },
   completedText: {
     fontSize: 18,
-    color: "#666",
+    color: colors.text.secondary,
     textAlign: "center",
     marginBottom: 20,
   },
   questionText: {
     fontSize: 16,
-    color: "#666",
+    color: colors.text.secondary,
     marginBottom: 30,
   },
   buttonContainer: {
@@ -370,7 +374,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   buttonText: {
-    color: "#fff",
+    color: colors.background.primary,
     fontSize: 16,
     fontWeight: "bold",
   },

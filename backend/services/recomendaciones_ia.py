@@ -2,8 +2,8 @@ from typing import List, Dict
 import os
 import hashlib
 
-from services.groq_service import generate_recommendations_with_groq
-from models.recomendacion import Recomendacion
+from backend.services.groq_service import generate_recommendations_with_groq
+from backend.models.recomendacion import Recomendacion
 
 
 def generar_recomendaciones(payload: Dict, user_id: int = None) -> List[Dict]:

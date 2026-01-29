@@ -1,10 +1,15 @@
 // proyectofinal-frontend/src/Pages/PaginasUsuarios/ConfiguracionNotificaciones.jsx
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import notificacionesService from '../../services/notificacionesService';
-import { FaBell, FaEnvelope, FaMobileAlt, FaClock, FaPause, FaPlay, FaSave } from 'react-icons/fa';
+import { 
+  FaBell, FaEnvelope, FaMobileAlt, FaClock, FaPause, FaPlay, FaSave, FaArrowLeft,
+  FaCog, FaUsers, FaClipboardList, FaLightbulb, FaExclamationTriangle, FaRegClock
+} from 'react-icons/fa';
 import '../../styles/ConfiguracionNotificaciones.css';
 
 const ConfiguracionNotificaciones = () => {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
@@ -213,9 +218,45 @@ const ConfiguracionNotificaciones = () => {
 
   return (
     <div className="config-notificaciones-content page-content">
-        <div className="config-notificaciones-container">
+      <div className="card card-xl" style={{ background: 'var(--color-panel)', borderRadius: '16px', padding: '2rem', position: 'relative', maxWidth: '1200px', margin: '0 auto' }}>
+        {/* Botón Volver - esquina superior izquierda */}
+        <button
+          onClick={() => navigate(-1)}
+          className="btn-volver"
+          style={{
+            position: 'absolute',
+            top: '1.5rem',
+            left: '1.5rem',
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.5rem",
+            padding: "0.5rem 1rem",
+            background: "var(--color-panel-solid, var(--color-panel))",
+            border: "1px solid var(--color-border)",
+            borderRadius: "8px",
+            cursor: "pointer",
+            color: "var(--color-text-main)",
+            fontSize: "0.9rem",
+            transition: "all 0.2s ease",
+            zIndex: 10
+          }}
+          onMouseOver={(e) => {
+            e.currentTarget.style.background = "var(--color-primary)";
+            e.currentTarget.style.color = "white";
+          }}
+          onMouseOut={(e) => {
+            e.currentTarget.style.background = "var(--color-panel-solid, var(--color-panel))";
+            e.currentTarget.style.color = "var(--color-text-main)";
+          }}
+        >
+          <FaArrowLeft /> Volver
+        </button>
+
+        <div className="config-notificaciones-container" style={{ marginTop: '2rem' }}>
         <div className="config-header">
-          <h1>⚙️ Configuración de Notificaciones</h1>
+          <h1 style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <FaCog style={{ color: 'var(--color-primary)' }} /> Configuración de Notificaciones
+          </h1>
           <p>Personaliza cómo y cuándo recibes notificaciones</p>
         </div>
 
@@ -281,12 +322,12 @@ const ConfiguracionNotificaciones = () => {
             </div>
           </div>
 
-          <div className="notifications-grid">
-            {renderNotificationRow('Invitaciones a Grupos', 'invitacion_grupo', '👥')}
-            {renderNotificationRow('Actividades de Grupo', 'actividad_grupo', '📋')}
-            {renderNotificationRow('Recomendaciones', 'recomendacion', '💡')}
-            {renderNotificationRow('Alertas Críticas', 'alerta_critica', '🚨')}
-            {renderNotificationRow('Recordatorios', 'recordatorio', '⏰')}
+          <div className="notifications-grid" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {renderNotificationRow('Invitaciones a Grupos', 'invitacion_grupo', <FaUsers style={{ color: 'var(--color-primary)' }} />)}
+            {renderNotificationRow('Actividades de Grupo', 'actividad_grupo', <FaClipboardList style={{ color: 'var(--color-primary)' }} />)}
+            {renderNotificationRow('Recomendaciones', 'recomendacion', <FaLightbulb style={{ color: '#FFC107' }} />)}
+            {renderNotificationRow('Alertas Críticas', 'alerta_critica', <FaExclamationTriangle style={{ color: '#ff6b6b' }} />)}
+            {renderNotificationRow('Recordatorios', 'recordatorio', <FaRegClock style={{ color: 'var(--color-primary)' }} />)}
           </div>
         </div>
 
@@ -343,6 +384,7 @@ const ConfiguracionNotificaciones = () => {
           </button>
         </div>
         </div>
+      </div>
     </div>
   );
 };

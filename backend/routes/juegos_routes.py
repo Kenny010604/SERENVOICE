@@ -3,31 +3,31 @@ from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from datetime import datetime
 
-print("[DEPURACIÓN] juegos_routes.py - Inicio de carga del módulo")
+print("[DEBUG] juegos_routes.py - Inicio de carga del módulo")
 
 # Intentar importar modelos y extensiones
 try:
     from models.juego_model import JuegoTerapeutico, SesionJuego
-    print("[DEPURACIÓN] OK - Modelos JuegoTerapeutico y SesionJuego importados")
+    print("[DEBUG] OK - Modelos JuegoTerapeutico y SesionJuego importados")
     HAS_MODELS = True
 except ImportError as e:
-    print(f"[DEPURACIÓN] ADVERTENCIA - No se pudieron importar modelos: {e}")
+    print(f"[DEBUG] ADVERTENCIA - No se pudieron importar modelos: {e}")
     HAS_MODELS = False
 
 try:
     from extensions import db
-    print("[DEPURACIÓN] OK - Extension db importada")
+    print("[DEBUG] OK - Extension db importada")
     HAS_DB = True
 except ImportError as e:
-    print(f"[DEPURACIÓN] ADVERTENCIA - No se pudo importar db: {e}")
+    print(f"[DEBUG] ADVERTENCIA - No se pudo importar db: {e}")
     HAS_DB = False
 
 from sqlalchemy.exc import SQLAlchemyError
-from database.connection import DatabaseConnection
+from backend.database.connection import DatabaseConnection
 
 # Crear Blueprint con url_prefix
 juegos_bp = Blueprint('juegos', __name__, url_prefix='/api/juegos')
-print("[DEPURACIÓN] OK - Blueprint 'juegos' creado con url_prefix='/api/juegos'")
+print("[DEBUG] OK - Blueprint 'juegos' creado con url_prefix='/api/juegos'")
 
 
 @juegos_bp.route('/recomendados', methods=['GET'])

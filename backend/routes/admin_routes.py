@@ -2,10 +2,10 @@
 
 from flask import Blueprint, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from database.connection import DatabaseConnection
-from services.usuario_service import UsuarioService
-from models.rol_usuario import RolUsuario
-from models.rol import Rol
+from backend.database.connection import DatabaseConnection
+from backend.services.usuario_service import UsuarioService
+from backend.models.rol_usuario import RolUsuario
+from backend.models.rol import Rol
 
 bp = Blueprint('admin', __name__, url_prefix='/api/admin')
 

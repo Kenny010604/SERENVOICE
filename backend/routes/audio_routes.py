@@ -4,7 +4,7 @@ from werkzeug.utils import secure_filename
 from datetime import datetime
 import os
 import traceback
-from database.connection import DatabaseConnection
+from backend.database.connection import DatabaseConnection
 from pydub import AudioSegment
 import uuid
 
@@ -155,6 +155,27 @@ def analyze_voice():
             raise Exception("El servicio de análisis devolvió una respuesta vacía.")
 
         # --------------------------------------------------------
+        # 3.1) Manejar formato de respuesta del AudioService
+        # --------------------------------------------------------
+        # El AudioService puede devolver:
+        # - Nuevo formato: {success: True, data: {emotions, confidence, features}}
+        # - Formato legacy: {emotions, confidence, features}
+        
+        print(f"[DEBUG] audio_routes recibió results type={type(results)}, keys={results.keys() if isinstance(results, dict) else 'not dict'}")
+        
+        if results.get('success') is True and 'data' in results:
+            # Nuevo formato: extraer datos del campo 'data'
+            analysis_data = results['data']
+            emotions = analysis_data.get("emotions", []) or []
+            confidence = float(analysis_data.get("confidence", 0.0)) * 100.0
+            print(f"[DEBUG] Formato NUEVO - Extraídas {len(emotions)} emociones, confidence={confidence}")
+        else:
+            # Formato legacy: datos directamente en el resultado
+            emotions = results.get("emotions", []) or []
+            confidence = float(results.get("confidence", 0.0)) * 100.0
+            print(f"[DEBUG] Formato LEGACY - Extraídas {len(emotions)} emociones, confidence={confidence}")
+
+        # --------------------------------------------------------
         # 4) Preparar datos del análisis ANTES de guardar en BD
         # --------------------------------------------------------
         # Primero generamos las recomendaciones de IA. Si fallan, NO guardamos nada.
@@ -165,8 +186,6 @@ def analyze_voice():
         recomendaciones_list = []
         
         # Calcular métricas desde las emociones devueltas
-        emotions = results.get("emotions", []) or []
-        confidence = float(results.get("confidence", 0.0)) * 100.0
 
         # Inicializar todos los valores de emociones
         nivel_estres = 0.0
@@ -257,7 +276,7 @@ def analyze_voice():
                     if tipo in TIPOS_VALIDOS and contenido:
                         clean_recs.append({'tipo_recomendacion': tipo, 'contenido': contenido})
                     else:
-                        print(f'[audio_routes] ADVERTENCIA: Recomendacion invalida filtrada: tipo="{tipo}"')
+                        print(f'[audio_routes] WARNING: Recomendacion invalida filtrada: tipo="{tipo}"')
                 
                 print(f'[audio_routes] {len(clean_recs)} recomendaciones válidas después de filtrar')
                 
@@ -267,28 +286,14 @@ def analyze_voice():
                 clean_recs = []
         
         # --------------------------------------------------------
-        # 4.2) VALIDAR: Si no hay recomendaciones, NO guardar nada
+        # 4.2) ADVERTENCIA: Si no hay recomendaciones, advertir pero continuar
         # --------------------------------------------------------
         if user_id and len(clean_recs) == 0:
-            print('[audio_routes] ERROR: No se generaron recomendaciones de IA. Abortando guardado.')
-            # Eliminar archivo temporal
-            if filepath and os.path.exists(filepath):
-                try:
-                    os.remove(filepath)
-                    print(f'[audio_routes] Archivo temporal eliminado: {filepath}')
-                except Exception as del_err:
-                    print(f'[audio_routes] Error eliminando archivo temporal: {del_err}')
-            
-            return jsonify({
-                'success': False, 
-                'error': 'No se pudieron generar recomendaciones de IA. El análisis no fue guardado. Por favor, verifica la configuración del servicio de IA (Groq API) e intenta nuevamente.',
-                'error_code': 'IA_RECOMMENDATIONS_FAILED',
-                'emotions': results["emotions"],
-                'confidence': results["confidence"],
-            }), 503  # Service Unavailable
+            print('[audio_routes] WARNING: No se generaron recomendaciones de IA, pero se guardará el análisis.')
+            # ✅ Ya NO eliminamos el archivo ni abortamos, solo advertimos
         
         # --------------------------------------------------------
-        # 5) Guardar en BD (solo si hay usuario autenticado Y recomendaciones)
+        # 5) Guardar en BD (si hay usuario autenticado, con o sin recomendaciones)
         # --------------------------------------------------------
         print(f'[audio_routes] Pre-check: user_id={user_id}, recomendaciones={len(clean_recs)}')
         
@@ -396,9 +401,9 @@ def analyze_voice():
                                 'contenido': contenido,
                                 'origen': 'ia'
                             })
-                            print(f'[audio_routes] DEPURACIÓN [{idx+1}]: ACEPTADA')
+                            print(f'[audio_routes] DEBUG [{idx+1}]: ACEPTADA')
                         else:
-                            print(f'[audio_routes] ADVERTENCIA [{idx+1}]: Recomendacion RECHAZADA - tipo="{tipo}" (raw: {repr(tipo_raw)}), tiene_contenido={bool(contenido)}')
+                            print(f'[audio_routes] WARNING [{idx+1}]: Recomendacion RECHAZADA - tipo="{tipo}" (raw: {repr(tipo_raw)}), tiene_contenido={bool(contenido)}')
                     
                 except Exception as ia_err:
                     print('[audio_routes] IA recomendaciones fallo:', ia_err)
@@ -436,22 +441,30 @@ def analyze_voice():
         # 6) Guardar features para entrenamiento continuo
         # --------------------------------------------------------
         try:
+            # Extraer features del formato correcto (nuevo o legacy)
+            if results.get('success') is True and 'data' in results:
+                features_data = results['data'].get("features")
+            else:
+                features_data = results.get("features")
+            
             service.save_training_sample(
                 audio_db_id=audio_db_id,
-                features=results.get("features"),
-                emotions=results.get("emotions"),
+                features=features_data,
+                emotions=emotions,  # Usar la variable emotions ya extraída
                 duration=duration
             )
-            print("[audio_routes] Muestra de entrenamiento guardada.")
+            print("[audio_routes] Sample de entrenamiento guardado.")
         except Exception as train_err:
-            print("[audio_routes] Error guardando muestra de entrenamiento:", train_err)
+            print("[audio_routes] Error guardando sample de entrenamiento:", train_err)
 
         # --------------------------------------------------------
         # 6.1) Actualizar niveles en la tabla `audio` (si existen emociones)
         # --------------------------------------------------------
 
         try:
-            emotions = results.get('emotions', []) or []
+            # Ya tenemos 'emotions' extraída correctamente arriba (líneas 169/174)
+            # NO sobrescribir aquí con results.get('emotions') que busca en nivel incorrecto
+            
             # Inicializar niveles
             niveles = {
                 'nivel_estres': 0.0,
@@ -535,73 +548,17 @@ def analyze_voice():
         # --------------------------------------------------------
         # 7) Respuesta final
         # --------------------------------------------------------
-        # Normalizar las 8 emociones para que sumen 100%
-        # Las 6 emociones base del modelo + Estrés y Ansiedad derivados
-        emotions_raw = results.get("emotions", []) or []
-        
-        # Crear diccionario de emociones base
-        emo_dict = {}
-        for e in emotions_raw:
-            name = (e.get("name") or "").strip()
-            val = float(e.get("value") or 0.0)
-            if name:
-                emo_dict[name] = val
-        
-        # Si el modelo no devolvió Estrés/Ansiedad, calcularlos
-        if "Estrés" not in emo_dict:
-            emo_dict["Estrés"] = max(
-                emo_dict.get("Enojo", 0) * 0.6,
-                emo_dict.get("Sorpresa", 0) * 0.4
-            )
-        if "Ansiedad" not in emo_dict:
-            emo_dict["Ansiedad"] = max(
-                emo_dict.get("Miedo", 0) * 0.6,
-                emo_dict.get("Tristeza", 0) * 0.4
-            )
-        
-        # Lista de las 8 emociones en orden preferido
-        preferred_order = [
-            "Enojo", "Tristeza", "Miedo", "Felicidad",
-            "Sorpresa", "Neutral", "Estrés", "Ansiedad"
-        ]
-        
-        # Calcular suma total para normalizar
-        total = sum(emo_dict.get(name, 0) for name in preferred_order)
-        factor = 100.0 / total if total > 0 else 1.0
-        
-        # Construir lista normalizada de emociones
-        color_map = {
-            "Felicidad": "#ffb703",
-            "Tristeza": "#4361ee",
-            "Enojo": "#e63946",
-            "Estrés": "#e76f51",
-            "Ansiedad": "#9b5de5",
-            "Neutral": "#6c757d",
-            "Miedo": "#7e22ce",
-            "Sorpresa": "#2a9d8f",
-        }
-        
-        normalized_emotions = []
-        for name in preferred_order:
-            raw_val = emo_dict.get(name, 0)
-            normalized_val = round(raw_val * factor, 1)
-            normalized_emotions.append({
-                "name": name,
-                "value": normalized_val,
-                "color": color_map.get(name, "#6c757d")
-            })
-        
         response_data = {
             "success": True,
             "mode": "authenticated" if user_id else "guest_test",
-            "emotions": normalized_emotions,
-            "confidence": results["confidence"],
+            "emotions": emotions,  # Usar la variable extraída anteriormente
+            "confidence": confidence,  # Usar la variable extraída anteriormente
             "duration": duration,
             "audio_id": audio_db_id,
             "analisis_id": analisis_id,
             "resultado_id": resultado_id,
             "recomendaciones": recomendaciones_list,
-            "features": results.get("features", None),
+            "features": results.get("features") if not (results.get('success') and 'data' in results) else results['data'].get("features"),
             "timestamp": datetime.now().isoformat()
         }
         
@@ -615,6 +572,6 @@ def analyze_voice():
     finally:
         # Mantener el archivo en uploads para depuración y reproducción.
         # No eliminar el archivo incluso si no se guardó en BD.
-        # Si se desea limpieza, implementar un trabajo programado que borre antiguos.
+        # Si se desea limpieza, implementar un job separado que borre antiguos.
         if filepath and os.path.exists(filepath):
             print(f"[audio_routes] Archivo persistente en uploads: {filepath}")

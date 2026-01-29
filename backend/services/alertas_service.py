@@ -1,7 +1,7 @@
 # backend/services/alertas_service.py
-from models.alerta_analisis import AlertaAnalisis
-from models.historial_alerta import HistorialAlerta
-from services.notificaciones_service import NotificacionesService
+from backend.models.alerta_analisis import AlertaAnalisis
+from backend.models.historial_alerta import HistorialAlerta
+from backend.services.notificaciones_service import NotificacionesService
 
 class AlertasService:
     """Servicio de alertas"""

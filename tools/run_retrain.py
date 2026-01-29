@@ -23,46 +23,46 @@ def main():
     try:
         from backend.services.audio_service import AudioService
     except Exception as e:
-        print('ERROR: no se pudo importar AudioService:', e)
+        print('ERROR: could not import AudioService:', e)
         traceback.print_exc()
         return 2
 
     try:
         svc = AudioService()
     except Exception as e:
-        print('ERROR: no se pudo instanciar AudioService:', e)
+        print('ERROR: could not instantiate AudioService:', e)
         traceback.print_exc()
         return 3
 
     try:
-        print('Reentrenamiento iniciado en', datetime.now().isoformat())
+        print('Retrain run started at', datetime.now().isoformat())
         try:
             stats_before = svc.get_training_stats()
         except Exception:
             stats_before = None
-        print('Estadísticas antes:', json.dumps(stats_before, default=str, indent=2))
+        print('Stats before:', json.dumps(stats_before, default=str, indent=2))
 
         # Call retrain
         retrain_result = None
         try:
             retrain_result = svc.retrain_model()
         except Exception as e:
-            print('ERROR durante retrain_model():', e)
+            print('ERROR during retrain_model():', e)
             traceback.print_exc()
 
-        print('Resultado del reentrenamiento:', retrain_result)
+        print('Retrain result:', retrain_result)
 
         try:
             stats_after = svc.get_training_stats()
         except Exception:
             stats_after = None
-        print('Estadísticas después:', json.dumps(stats_after, default=str, indent=2))
+        print('Stats after:', json.dumps(stats_after, default=str, indent=2))
 
-        print('Reentrenamiento finalizado en', datetime.now().isoformat())
+        print('Retrain run finished at', datetime.now().isoformat())
         return 0
 
     except Exception as e:
-        print('Error inesperado ejecutando reentrenamiento:', e)
+        print('Unexpected error running retrain:', e)
         traceback.print_exc()
         return 4
 

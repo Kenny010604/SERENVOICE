@@ -14,7 +14,7 @@ import {
 import { GradientBackground } from '../../components/common';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
-import { API_URL } from '../../config/api';
+import api from '../../config/api';
 
 const { width, height } = Dimensions.get('window');
 
@@ -38,7 +38,7 @@ const WelcomeScreen = ({ navigation }) => {
         setTimeout(() => reject(new Error('Timeout')), 8000)
       );
       
-      const fetchPromise = fetch(`${API_URL}/api/health`, {
+      const fetchPromise = fetch(`${api.baseURL}${api.endpoints.health}`, {
         method: 'GET',
         headers: {
           'Accept': 'application/json',

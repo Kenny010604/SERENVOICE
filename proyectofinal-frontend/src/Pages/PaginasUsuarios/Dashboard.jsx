@@ -343,7 +343,7 @@ const Dashboard = () => {
               </button>
 
               <button
-                onClick={() => navigate("/reportes-personales")}
+                onClick={() => navigate("/reportes-usuario")}
                 style={{
                   display: "flex",
                   alignItems: "center",

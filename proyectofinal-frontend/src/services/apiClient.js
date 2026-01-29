@@ -107,7 +107,7 @@ apiClient.interceptors.response.use(
             error.config.headers.Authorization = `Bearer ${response.data.token}`;
             return apiClient(error.config);
           }
-        } catch (refreshError) {
+        } catch {
           secureLogger.warn('Token refresh failed');
         }
       }

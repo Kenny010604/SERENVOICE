@@ -56,7 +56,7 @@ const useRateLimiter = ({
         clearTimeout(lockoutTimerRef.current);
       }
     };
-  }, [storageKey, windowMs]);
+  }, [storageKey, windowMs, scheduleLockoutEnd]);
 
   // Guardar estado en sessionStorage
   const saveState = useCallback((newAttempts, newLockoutEnd) => {
@@ -151,12 +151,7 @@ const useRateLimiter = ({
         return { rateLimited: true, ...result };
       }
       
-      try {
-        return await fn(...args);
-      } catch (error) {
-        // Re-throw para que el llamador maneje el error
-        throw error;
-      }
+      return fn(...args);
     };
   }, [checkLimit]);
 

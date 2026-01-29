@@ -1,11 +1,11 @@
 # backend/services/auth_service.py
 
-from models.usuario import Usuario
-from models.sesion import Sesion
-from utils.seguridad import Seguridad
+from backend.models.usuario import Usuario
+from backend.models.sesion import Sesion
+from backend.utils.seguridad import Seguridad
 from flask_jwt_extended import create_access_token
-from models.rol_usuario import RolUsuario
-from models.rol import Rol
+from backend.models.rol_usuario import RolUsuario
+from backend.models.rol import Rol
 
 
 class AuthService:
@@ -22,17 +22,17 @@ class AuthService:
             if field not in data or not data[field]:
                 return {'success': False, 'error': f'Campo {field} es requerido'}
 
-        # Validar correo electrónico
+        # Validar email
         if not Seguridad.validate_email(data['correo']):
-            return {'success': False, 'error': 'Correo electrónico inválido'}
+            return {'success': False, 'error': 'Email inválido'}
 
-        # Verificar si el correo ya existe
+        # Verificar si el email ya existe
         if Usuario.exists_email(data['correo']):
-            return {'success': False, 'error': 'El correo ya está registrado'}
+            return {'success': False, 'error': 'El email ya está registrado'}
 
         # Validar contraseña
         if len(data['contrasena']) < 6:
-            return {'success': False, 'error': 'La contraseña debe tener al menos 6 caracteres'}
+            return {'success': False, 'error': 'La contrasena debe tener al menos 6 caracteres'}
 
         hashed_password = Seguridad.hash_password(data['contrasena'])
 
@@ -49,7 +49,7 @@ class AuthService:
 
         if id_usuario:
             token = create_access_token(identity=str(id_usuario))
-            # Asignar rol por defecto 'usuario' en la tabla rol_usuario
+            # Asignar rol por defecto 'usuario' en tabla rol_usuario
             try:
                 rol_row = Rol.get_by_name('usuario')
                 if rol_row:
@@ -118,7 +118,7 @@ class AuthService:
         }
 
     # ======================================================
-    # 🟨 ACTUALIZAR PERFIL
+    # 🟨 UPDATE PROFILE (NUEVO)
     # ======================================================
     @staticmethod
     def update_user_profile(id_usuario, data):
@@ -142,7 +142,7 @@ class AuthService:
         return {'success': False, 'error': 'No se pudo actualizar el perfil'}
 
     # ======================================================
-    # 🟥 CERRAR SESIÓN
+    # 🟥 LOGOUT
     # ======================================================
     @staticmethod
     def logout(id_usuario):

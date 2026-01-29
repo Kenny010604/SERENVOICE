@@ -1,8 +1,8 @@
 # backend/services/analisis_service.py
-from models.analisis import Analisis
-from models.resultado_analisis import ResultadoAnalisis
-from models.recomendacion import Recomendacion
-from database.connection import DatabaseConnection
+from backend.models.analisis import Analisis
+from backend.models.resultado_analisis import ResultadoAnalisis
+from backend.models.recomendacion import Recomendacion
+from backend.database.connection import DatabaseConnection
 
 class AnalisisService:
     """Servicio de análisis"""

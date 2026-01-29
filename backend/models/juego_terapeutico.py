@@ -1,5 +1,5 @@
 # backend/models/juego_terapeutico.py
-from database.connection import DatabaseConnection
+from backend.database.connection import DatabaseConnection
 
 class JuegoTerapeutico:
     """Modelo para la tabla juegos_terapeuticos"""

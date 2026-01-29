@@ -14,10 +14,11 @@ import {
   Share,
   Clipboard,
   Platform,
+  Switch,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter, useLocalSearchParams } from "expo-router";
+import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
 import { useAuth } from "../../../hooks/useAuth";
 import groupsApi from "../../../api/groups";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -107,6 +108,7 @@ export default function GrupoDetalle() {
     tipo_actividad: "tarea",
     fecha_programada: "",
     duracion_estimada: "",
+    creador_participa: true,
   });
   
   // DateTimePicker states
@@ -148,6 +150,14 @@ export default function GrupoDetalle() {
   useEffect(() => {
     cargarDatos();
   }, [cargarDatos]);
+
+  // ✅ Auto-refresh cuando se regresa a la pantalla
+  useFocusEffect(
+    useCallback(() => {
+      console.log('📱 GrupoDetalle: Pantalla enfocada, recargando datos...');
+      cargarDatos();
+    }, [cargarDatos])
+  );
 
   // Búsqueda de usuarios con debounce
   useEffect(() => {
@@ -358,6 +368,7 @@ export default function GrupoDetalle() {
         titulo: newActivity.titulo.trim(),
         descripcion: newActivity.descripcion.trim() || null,
         tipo_actividad: newActivity.tipo_actividad,
+        creador_participa: newActivity.creador_participa,
       };
       
       // Solo agregar fecha si tiene valor
@@ -382,6 +393,7 @@ export default function GrupoDetalle() {
         tipo_actividad: "tarea",
         fecha_programada: "",
         duracion_estimada: "",
+        creador_participa: true,
       });
       setSelectedDate(null);
       cargarDatos();
@@ -803,7 +815,16 @@ export default function GrupoDetalle() {
             </View>
           ) : (
             actividades.map((actividad) => (
-              <View key={actividad.id_actividad} style={styles.activityCard}>
+              <TouchableOpacity 
+                key={actividad.id_actividad} 
+                style={styles.activityCard}
+                onPress={() => {
+                  console.log('🎯 Click en actividad:', actividad.titulo);
+                  console.log('🎯 ID actividad:', actividad.id_actividad);
+                  router.push(`/PaginaUsuario/ActividadDetalle?id=${actividad.id_actividad}&grupoId=${id}` as any);
+                }}
+                activeOpacity={0.7}
+              >
                 <View style={[styles.activityIcon, { backgroundColor: `${getActivityColor(actividad.tipo_actividad)}20` }]}>
                   <Ionicons
                     name={getActivityIcon(actividad.tipo_actividad)}
@@ -843,7 +864,7 @@ export default function GrupoDetalle() {
                     <Ionicons name="trash-outline" size={18} color="#ef4444" />
                   </TouchableOpacity>
                 )}
-              </View>
+              </TouchableOpacity>
             ))
           )}
         </View>
@@ -1125,6 +1146,25 @@ export default function GrupoDetalle() {
                   value={newActivity.duracion_estimada}
                   onChangeText={(text) => setNewActivity({ ...newActivity, duracion_estimada: text })}
                 />
+
+                {/* Participación del Creador */}
+                <View style={styles.switchContainer}>
+                  <View style={styles.switchLabelContainer}>
+                    <Ionicons name="person" size={20} color="#5ad0d2" />
+                    <Text style={styles.switchLabel}>¿Quieres participar en esta actividad?</Text>
+                  </View>
+                  <Switch
+                    value={newActivity.creador_participa}
+                    onValueChange={(value) => setNewActivity({ ...newActivity, creador_participa: value })}
+                    trackColor={{ false: "#cbd5e1", true: "#5ad0d2" }}
+                    thumbColor={newActivity.creador_participa ? "#ffffff" : "#f1f5f9"}
+                  />
+                </View>
+                <Text style={styles.switchHint}>
+                  {newActivity.creador_participa 
+                    ? "✅ Participarás grabando tu análisis" 
+                    : "⚠️ Solo enviarás notificaciones, no grabarás"}
+                </Text>
               </View>
 
               <View style={styles.modalFooter}>
@@ -1792,5 +1832,37 @@ const styles = StyleSheet.create({
   },
   confirmButtonDisabled: {
     backgroundColor: "rgba(90,208,210,0.3)",
+  },
+  
+  // Switch Participación Creador
+  switchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: 'rgba(30,41,59,0.4)',
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 8,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(90,208,210,0.3)',
+  },
+  switchLabelContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  switchLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#e2e8f0',
+    flex: 1,
+  },
+  switchHint: {
+    fontSize: 13,
+    color: '#64748b',
+    marginBottom: 12,
+    fontStyle: 'italic',
   },
 });

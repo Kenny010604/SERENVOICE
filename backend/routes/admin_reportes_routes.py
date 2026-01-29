@@ -1,8 +1,8 @@
 # backend/routes/admin_reportes_routes.py
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required
-from utils.seguridad import role_required
-from database.connection import DatabaseConnection
+from backend.utils.seguridad import role_required
+from backend.database.connection import DatabaseConnection
 from datetime import datetime, timedelta
 import traceback
 

@@ -1,5 +1,5 @@
 # backend/models/analisis.py
-from database.connection import DatabaseConnection
+from backend.database.connection import DatabaseConnection
 from datetime import date
 
 class Analisis:

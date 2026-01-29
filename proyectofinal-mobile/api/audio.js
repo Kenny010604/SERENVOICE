@@ -20,7 +20,7 @@ export const analizarAudio = async (uri, duration, userId = null) => {
     }
 
     // OJO: aquí se usa isForm = true
-    const response = await API.post("/api/audio/analyze", formData, false, true);
+    const response = await API.post("/audio/analyze", formData, false, true);
 
     return response;
   } catch (error) {

@@ -10,7 +10,7 @@ class AudioProcessor:
 
     def _convert_webm_to_wav(self, filepath):
         try:
-            print("[ProcesadorAudio] Convirtiendo WEBM a WAV...")
+            print("[AudioProcessor] Convirtiendo WEBM a WAV...")
 
             temp_wav = filepath.replace(".webm", ".wav")
 
@@ -23,7 +23,7 @@ class AudioProcessor:
             ]
 
             subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
-            print("[ProcesadorAudio] Conversión completada correctamente.")
+            print("[AudioProcessor] Conversion completada correctamente.")
 
             return temp_wav
 
@@ -32,21 +32,21 @@ class AudioProcessor:
 
     def _load_wav(self, filepath):
         try:
-            print("[ProcesadorAudio] Cargando WAV...")
+            print("[AudioProcessor] Cargando WAV...")
 
             sr, data = wavfile.read(filepath)
 
             if data.dtype == np.int16:
                 data = data.astype(np.float32) / 32768.0
 
-            print("[ProcesadorAudio] WAV cargado correctamente.")
+            print("[AudioProcessor] WAV cargado correctamente.")
             return sr, data
 
         except Exception as e:
             raise Exception(f"Error al cargar WAV: {str(e)}")
 
     def process(self, filepath):
-        print("[ProcesadorAudio] Iniciando procesamiento de audio...")
+        print("[AudioProcessor] Iniciando procesamiento de audio...")
 
         if filepath.endswith(".webm"):
             filepath = self._convert_webm_to_wav(filepath)

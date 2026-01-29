@@ -1,5 +1,5 @@
 # backend/models/actividad_grupo.py
-from database.connection import DatabaseConnection
+from backend.database.connection import DatabaseConnection
 from datetime import date
 
 class ActividadGrupo:
@@ -7,18 +7,18 @@ class ActividadGrupo:
     
     @staticmethod
     def create(id_grupo, id_creador, titulo, descripcion=None, tipo_actividad='tarea',
-               fecha_inicio=None, fecha_fin=None):
+               fecha_programada=None, duracion_estimada=None, creador_participa=True):
         """Crear una nueva actividad para un grupo"""
         query = """
             INSERT INTO actividades_grupo 
             (id_grupo, id_creador, titulo, descripcion, tipo_actividad, 
-             fecha_inicio, fecha_fin)
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
+             fecha_programada, duracion_estimada, creador_participa)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
         """
         return DatabaseConnection.execute_query(
             query, 
             (id_grupo, id_creador, titulo, descripcion, tipo_actividad, 
-             fecha_inicio, fecha_fin),
+             fecha_programada, duracion_estimada, creador_participa),
             fetch=False
         )
     
@@ -33,6 +33,22 @@ class ActividadGrupo:
         """
         results = DatabaseConnection.execute_query(query, (id_actividad,))
         return results[0] if results else None
+    
+    @staticmethod
+    def obtener_con_participantes(id_actividad):
+        """Obtener actividad con participantes incluidos"""
+        # Obtener actividad
+        actividad = ActividadGrupo.get_by_id(id_actividad)
+        if not actividad:
+            return None
+        
+        # Obtener participantes
+        participantes = ParticipacionActividad.get_activity_participants(id_actividad)
+        
+        return {
+            'actividad': actividad,
+            'participantes': participantes or []
+        }
     
     @staticmethod
     def get_by_grupo(id_grupo, completada=None):
@@ -54,7 +70,7 @@ class ActividadGrupo:
         
         query += """
             GROUP BY ag.id_actividad
-            ORDER BY ag.fecha_inicio DESC, ag.id_actividad DESC
+            ORDER BY ag.fecha_programada DESC, ag.id_actividad DESC
         """
         return DatabaseConnection.execute_query(query, tuple(params))
     
@@ -66,10 +82,10 @@ class ActividadGrupo:
             FROM actividades_grupo ag
             JOIN usuario u ON ag.id_creador = u.id_usuario
             WHERE ag.id_grupo = %s 
-                AND ag.activo = 1 
-                AND ag.completada = 0
-                AND (ag.fecha_inicio IS NULL OR ag.fecha_inicio >= CURDATE())
-            ORDER BY ag.fecha_inicio ASC
+              AND ag.activo = 1 
+              AND ag.completada = 0
+              AND (ag.fecha_programada IS NULL OR ag.fecha_programada >= CURDATE())
+            ORDER BY ag.fecha_programada ASC
             LIMIT %s
         """
         return DatabaseConnection.execute_query(query, (id_grupo, limit))
@@ -78,7 +94,7 @@ class ActividadGrupo:
     def update(id_actividad, **kwargs):
         """Actualizar actividad"""
         allowed_fields = ['titulo', 'descripcion', 'tipo_actividad', 
-             'fecha_inicio', 'fecha_fin', 'completada']
+                 'fecha_programada', 'duracion_estimada', 'completada']
         
         updates = []
         values = []
@@ -95,6 +111,45 @@ class ActividadGrupo:
         query = f"UPDATE actividades_grupo SET {', '.join(updates)} WHERE id_actividad = %s"
         DatabaseConnection.execute_query(query, tuple(values), fetch=False)
         return True
+    
+    @staticmethod
+    def obtener_con_participantes(id_actividad):
+        """Obtener actividad con lista de participantes"""
+        # Obtener actividad
+        actividad = ActividadGrupo.get_by_id(id_actividad)
+        if not actividad:
+            return None
+        
+        # Obtener participantes
+        query = """
+            SELECT DISTINCT
+                u.id_usuario as id_participante,
+                u.id_usuario,
+                CONCAT(u.nombre, ' ', u.apellido) as nombre,
+                CASE 
+                    WHEN pa.completada = 1 THEN 'completado'
+                    WHEN pa.id_participacion IS NOT NULL THEN 'en_progreso'
+                    ELSE 'pendiente'
+                END as estado,
+                pa.fecha_union,
+                CASE WHEN ava.id_analisis > 0 THEN 1 ELSE 0 END as voz_analizada,
+                COALESCE(ava.nivel_estres, 0) as nivel_estres
+            FROM grupo_miembro gm
+            JOIN usuario u ON gm.id_usuario = u.id_usuario
+            LEFT JOIN participacion_actividad pa ON pa.id_actividad = %s AND pa.id_usuario = u.id_usuario
+            LEFT JOIN analisis_voz_actividad ava ON ava.id_actividad = %s AND ava.id_usuario = u.id_usuario
+            WHERE gm.id_grupo = %s AND gm.activo = 1
+            ORDER BY u.nombre
+        """
+        participantes = DatabaseConnection.execute_query(
+            query, 
+            (id_actividad, id_actividad, actividad.get('id_grupo'))
+        )
+        
+        return {
+            'actividad': actividad,
+            'participantes': participantes or []
+        }
     
     @staticmethod
     def mark_completed(id_actividad):
@@ -144,12 +199,6 @@ class ParticipacionActividad:
         """
         results = DatabaseConnection.execute_query(query, (id_actividad, id_usuario))
         return results[0] if results else None
-    
-    # Alias para compatibilidad
-    @staticmethod
-    def check_participation(id_actividad, id_usuario):
-        """Verificar si un usuario ya participa en una actividad (alias de get_user_participation)"""
-        return ParticipacionActividad.get_user_participation(id_actividad, id_usuario)
     
     @staticmethod
     def get_activity_participants(id_actividad):

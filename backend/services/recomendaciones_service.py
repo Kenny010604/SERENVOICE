@@ -1,8 +1,8 @@
 # backend/services/recomendaciones_service.py
-from models.recomendacion import Recomendacion
-from models.resultado_analisis import ResultadoAnalisis
-from models.analisis import Analisis
-from models.audio import Audio
+from backend.models.recomendacion import Recomendacion
+from backend.models.resultado_analisis import ResultadoAnalisis
+from backend.models.analisis import Analisis
+from backend.models.audio import Audio
 
 class RecomendacionesService:
     """Servicio de gestión de recomendaciones"""

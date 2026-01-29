@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Dimensions } from "react-native";
 import { JuegoProps } from "../../types/juegos.types";
+import { colors } from "../../constants/theme";
 
 const { width } = Dimensions.get("window");
 const PUZZLE_SIZE = Math.min(width - 80, 350);
@@ -126,13 +127,13 @@ const JuegoPuzzle: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) => {
           
           <View style={styles.buttonContainer}>
             <TouchableOpacity
-              style={[styles.button, { backgroundColor: "#4CAF50" }]}
+              style={[styles.button, { backgroundColor: colors.accent.primary }]}
               onPress={iniciarJuego}
             >
               <Text style={styles.buttonText}>🔄 Jugar de nuevo</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.button, { backgroundColor: "#2196F3" }]}
+              style={[styles.button, { backgroundColor: colors.emotions.calm }]}
               onPress={() => onFinish(puntuacion, true)}
             >
               <Text style={styles.buttonText}>✅ Finalizar</Text>
@@ -169,7 +170,7 @@ const JuegoPuzzle: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) => {
             </View>
           </View>
           <TouchableOpacity
-            style={[styles.startButton, { backgroundColor: "#4CAF50" }]}
+            style={[styles.startButton, { backgroundColor: colors.emotions.calm }]}
             onPress={iniciarJuego}
           >
             <Text style={styles.startButtonText}>▶️ Comenzar Juego</Text>
@@ -210,10 +211,10 @@ const JuegoPuzzle: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) => {
                       width: (PUZZLE_SIZE - 24) / 3,
                       height: (PUZZLE_SIZE - 24) / 3,
                       backgroundColor: esVacio 
-                        ? "#f5f5f5" 
+                        ? colors.background.elevated
                         : estaEnPosicionCorrecta 
-                          ? "#4CAF50"
-                          : "#2196F3",
+                          ? colors.emotions.calm
+                          : colors.accent.primary,
                       opacity: esVacio ? 0.3 : 1,
                     },
                   ]}
@@ -229,13 +230,13 @@ const JuegoPuzzle: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) => {
           {/* Botones */}
           <View style={styles.actionButtons}>
             <TouchableOpacity
-              style={[styles.actionButton, { backgroundColor: "#FF9800" }]}
+              style={[styles.actionButton, { backgroundColor: colors.status.warning }]}
               onPress={iniciarJuego}
             >
               <Text style={styles.buttonText}>🔄 Reiniciar</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.actionButton, { backgroundColor: "#9e9e9e" }]}
+              style={[styles.actionButton, { backgroundColor: colors.background.elevated }]}
               onPress={onExit}
             >
               <Text style={styles.buttonText}>⏸️ Salir</Text>
@@ -250,7 +251,7 @@ const JuegoPuzzle: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
+    backgroundColor: colors.background.primary,
     padding: 20,
   },
   header: {
@@ -264,12 +265,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.text.primary,
     marginBottom: 10,
   },
   description: {
     fontSize: 16,
-    color: "#666",
+    color: colors.text.secondary,
     textAlign: "center",
   },
   instructionsContainer: {
@@ -277,15 +278,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   instructionsCard: {
-    backgroundColor: "#f0f9ff",
+    backgroundColor: colors.background.elevated,
     padding: 30,
     borderRadius: 12,
     marginBottom: 30,
+    borderWidth: 2,
+    borderColor: colors.accent.primary,
   },
   instructionsTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.accent.primary,
     marginBottom: 20,
     textAlign: "center",
   },
@@ -293,9 +296,10 @@ const styles = StyleSheet.create({
     gap: 15,
   },
   instructionItem: {
-    fontSize: 16,
-    color: "#333",
-    lineHeight: 24,
+    fontSize: 17,
+    color: colors.text.primary,
+    lineHeight: 26,
+    fontWeight: "500",
   },
   startButton: {
     padding: 20,
@@ -303,7 +307,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   startButtonText: {
-    color: "#fff",
+    color: colors.background.primary,
     fontSize: 18,
     fontWeight: "bold",
   },
@@ -313,10 +317,12 @@ const styles = StyleSheet.create({
   statsContainer: {
     flexDirection: "row",
     justifyContent: "space-around",
-    backgroundColor: "#f5f5f5",
+    backgroundColor: colors.background.card,
     padding: 20,
     borderRadius: 12,
     marginBottom: 20,
+    borderWidth: 1,
+    borderColor: colors.border.default,
   },
   statItem: {
     alignItems: "center",
@@ -327,12 +333,12 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 24,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.text.primary,
     marginTop: 5,
   },
   statLabel: {
     fontSize: 14,
-    color: "#666",
+    color: colors.text.secondary,
     marginTop: 2,
   },
   puzzleGrid: {
@@ -346,16 +352,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderRadius: 12,
-    shadowColor: "#000",
+    shadowColor: colors.accent.primary,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.3,
     shadowRadius: 4,
     elevation: 4,
   },
   puzzleNumber: {
     fontSize: 48,
     fontWeight: "bold",
-    color: "#fff",
+    color: colors.background.primary,
   },
   actionButtons: {
     flexDirection: "row",
@@ -380,18 +386,18 @@ const styles = StyleSheet.create({
   completedTitle: {
     fontSize: 28,
     fontWeight: "bold",
-    color: "#333",
+    color: colors.text.primary,
     marginBottom: 20,
   },
   statsText: {
     fontSize: 18,
-    color: "#666",
+    color: colors.text.secondary,
     marginBottom: 10,
   },
   scoreText: {
     fontSize: 48,
     fontWeight: "bold",
-    color: "#4CAF50",
+    color: colors.emotions.calm,
     marginVertical: 20,
   },
   buttonContainer: {
@@ -405,7 +411,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   buttonText: {
-    color: "#fff",
+    color: colors.background.primary,
     fontSize: 16,
     fontWeight: "bold",
   },

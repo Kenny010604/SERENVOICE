@@ -9,13 +9,13 @@ import os
 import uuid
 from werkzeug.utils import secure_filename
 from flask_jwt_extended import jwt_required, get_jwt_identity
-from models.sesion_actividad_grupal import (
+from backend.models.sesion_actividad_grupal import (
     SesionActividadGrupal,
     ParticipacionSesionGrupal,
     ResultadoGrupal
 )
-from models.grupo_miembro import GrupoMiembro
-from services.sesion_grupal_service import SesionGrupalService
+from backend.models.grupo_miembro import GrupoMiembro
+from backend.services.sesion_grupal_service import SesionGrupalService
 
 bp = Blueprint('sesiones_grupales', __name__, url_prefix='/api/sesiones-grupales')
 

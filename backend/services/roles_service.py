@@ -1,6 +1,6 @@
 # backend/services/roles_service.py
-from models.rol import Rol
-from models.rol_usuario import RolUsuario
+from backend.models.rol import Rol
+from backend.models.rol_usuario import RolUsuario
 
 class RolesService:
     """Servicio de gestión de roles"""

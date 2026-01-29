@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert, Dimensions, PanResponder } from "react-native";
 import { Canvas, Path, Skia, SkPath } from "@shopify/react-native-skia";
 import { JuegoProps } from "../../types/juegos.types";
+import { colors } from "../../constants/theme";
 
 const { width } = Dimensions.get("window");
 const CANVAS_SIZE = Math.min(width - 40, 400);
@@ -355,7 +356,7 @@ const JuegoMandalaCanvas: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) =
       </View>
 
       <View style={styles.canvasContainer} {...panResponder.panHandlers}>
-        <Canvas style={{ width: CANVAS_SIZE, height: CANVAS_SIZE }}>
+        <Canvas style={{ width: CANVAS_SIZE, height: CANVAS_SIZE, backgroundColor: '#FFFFFF' }}>
           {mandalaSeleccionado?.paths.map((pathData, index) => {
             try {
               const path = Skia.Path.MakeFromSVGString(pathData);
@@ -364,7 +365,7 @@ const JuegoMandalaCanvas: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) =
                   <Path
                     key={`mandala-${index}`}
                     path={path}
-                    color="#E0E0E0"
+                    color="#D0D0D0"
                     style="stroke"
                     strokeWidth={2}
                   />
@@ -488,12 +489,12 @@ const JuegoMandalaCanvas: React.FC<JuegoProps> = ({ juego, onFinish, onExit }) =
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f8f9fa",
+    backgroundColor: colors.background.primary,
   },
   header: {
     alignItems: "center",
     padding: 30,
-    backgroundColor: "#fff",
+    backgroundColor: colors.background.card,
     borderBottomLeftRadius: 30,
     borderBottomRightRadius: 30,
   },
@@ -504,43 +505,45 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 32,
     fontWeight: "bold",
-    color: "#2c3e50",
+    color: colors.text.primary,
     marginBottom: 10,
   },
   description: {
     fontSize: 16,
-    color: "#7f8c8d",
+    color: colors.text.secondary,
     textAlign: "center",
     lineHeight: 24,
   },
   benefitsCard: {
-    backgroundColor: "#e8f5e9",
+    backgroundColor: colors.background.elevated,
     margin: 20,
     padding: 25,
     borderRadius: 20,
-    shadowColor: "#000",
+    shadowColor: colors.accent.primary,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 3,
+    borderWidth: 1,
+    borderColor: colors.border.light,
   },
   benefitsTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#2e7d32",
+    color: colors.accent.primary,
     marginBottom: 15,
     textAlign: "center",
   },
   benefitItem: {
     fontSize: 16,
-    color: "#1b5e20",
+    color: colors.text.primary,
     marginBottom: 12,
     lineHeight: 24,
   },
   sectionTitle: {
     fontSize: 24,
     fontWeight: "bold",
-    color: "#2c3e50",
+    color: colors.text.primary,
     textAlign: "center",
     marginTop: 20,
     marginBottom: 20,
@@ -686,7 +689,7 @@ const styles = StyleSheet.create({
   paletaTitle: {
     fontSize: 18,
     fontWeight: "bold",
-    color: "#2c3e50",
+    color: colors.text.primary,
     marginBottom: 12,
   },
   paletaScroll: {
@@ -757,18 +760,18 @@ const styles = StyleSheet.create({
   },
   quickActionButton: {
     flex: 1,
-    backgroundColor: "#FF9800",
+    backgroundColor: colors.status.error,
     padding: 12,
     borderRadius: 12,
     alignItems: "center",
-    shadowColor: "#000",
+    shadowColor: colors.status.error,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.3,
     shadowRadius: 4,
     elevation: 3,
   },
   quickActionText: {
-    color: "#fff",
+    color: colors.background.primary,
     fontSize: 15,
     fontWeight: "bold",
   },
@@ -781,29 +784,31 @@ const styles = StyleSheet.create({
     padding: 18,
     borderRadius: 15,
     alignItems: "center",
-    shadowColor: "#000",
+    shadowColor: colors.accent.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.3,
     shadowRadius: 6,
     elevation: 4,
   },
   buttonText: {
-    color: "#fff",
+    color: colors.background.primary,
     fontSize: 17,
     fontWeight: "bold",
   },
   exitButton: {
     margin: 20,
     padding: 15,
-    backgroundColor: "#e0e0e0",
+    backgroundColor: colors.background.elevated,
     borderRadius: 15,
     alignItems: "center",
     marginBottom: 40,
+    borderWidth: 1,
+    borderColor: colors.border.default,
   },
   exitButtonText: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#2c3e50",
+    color: colors.text.primary,
   },
 });
 
